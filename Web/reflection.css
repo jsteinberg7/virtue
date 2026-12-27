@@ -1,0 +1,71 @@
+#reflection {
+    width:clamp(290px,30vw,410px); min-height:0; flex-shrink:0;
+    display:flex; flex-direction:column; background:var(--panel); border-left:1px solid var(--line);
+}
+#reflection[hidden], #reflection [hidden] { display:none; }
+.reflect-head, .reflect-controls { display:flex; align-items:center; justify-content:space-between; }
+.reflect-head { flex:none; height:47px; padding:0 16px; border-bottom:1px solid var(--line); font-size:13px; }
+.reflect-head button, .chat-remove {
+    display:grid; place-items:center; flex:none; width:26px; height:26px; padding:0;
+    border-radius:5px; color:var(--muted);
+}
+.reflect-head button:hover, .chat-remove:hover { color:var(--ink); }
+.chat-context {
+    padding:11px 15px; border-bottom:1px solid var(--line);
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px 10px;
+}
+.chat-scope-label, .sr-model, .reflect-turn small, .reflect-controls small {
+    font-size:11px; color:var(--muted);
+}
+#chat-scope { justify-self:end; max-width:100%; width:auto; font-size:12px; }
+.chat-source-list, .chat-selection-hint { grid-column:1/-1; }
+.chat-source-list { max-height:min(23vh,170px); overflow:auto; overscroll-behavior:contain; }
+.chat-source-list:empty { display:none; }
+.chat-entry-source, .chat-journal-summary {
+    width:100%; padding:3px 0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    font-size:12px; color:var(--muted); text-align:left; border-radius:3px;
+}
+.chat-entry-source:hover { color:var(--ink); }
+.chat-passage { display:flex; align-items:flex-start; gap:3px; padding:5px 0; }
+.chat-passage + .chat-passage { border-top:1px solid var(--line); }
+.chat-passage-jump {
+    display:grid; flex:1; min-width:0; padding:2px 6px;
+    border-left:2px solid light-dark(#8c8d98, #5d5f69); border-radius:0 4px 4px 0; gap:3px; text-align:left;
+}
+.chat-passage-jump small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:10px; }
+.chat-passage-jump span {
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    overflow:hidden; overflow-wrap:anywhere; line-height:1.4; font-size:12px;
+}
+.chat-remove .icon { width:12px; height:12px; }
+.chat-selection-hint { margin:0; color:var(--muted); font-size:11px; line-height:1.45; }
+.chat-selection-hint b { color:var(--ink); font-weight:500; }
+.reflect-log { flex:1; overflow:auto; min-height:0; padding:0 16px; }
+.reflect-turn { margin:12px 0 18px; }
+.reflect-turn p { white-space:pre-wrap; line-height:1.5; margin:5px 0; overflow-wrap:anywhere; }
+.chat-found { margin-top:8px; }
+.chat-found summary { cursor:pointer; padding:3px 0; color:var(--muted); font-size:12px; }
+.chat-found .chat-passage-jump { width:100%; margin-top:6px; }
+:is([data-field], [data-field] *)::highlight(chat-reference) { background-color:light-dark(#e4e2f3,#44405c); }
+.reflect-wait p { color:var(--muted); }
+.reflect-suggestions { display:flex; flex-wrap:wrap; gap:5px; padding:8px 15px; }
+.reflect-suggestions button { border:1px solid var(--line); border-radius:6px; padding:5px 7px; font-size:12px; text-align:left; }
+.reflect-guidance { color:var(--muted); font-size:12px; line-height:1.45; margin:8px 16px; }
+#reflection form { margin:4px 15px 15px; }
+#reflection textarea {
+    width:100%; resize:vertical; min-height:46px; max-height:24vh; padding:9px;
+    border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit;
+}
+.sr-model { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.sr-model select { max-width:75%; font:inherit; }
+.reflect-controls { margin-top:5px; }
+.reflect-controls button { background:var(--purple); color:#fafaff; border-radius:5px; padding:6px 13px; }
+.reflect-controls button:disabled { opacity:.5; cursor:default; }
+@media(max-width:850px) {
+    #reflection { position:absolute; z-index:3; right:0; top:0; bottom:0; width:min(90vw,360px); box-shadow:-8px 0 32px #0004; }
+}
+@media(max-height:420px) {
+    #reflection { overflow-y:auto; }
+    #reflection > * { flex-shrink:0; }
+    .reflect-log:not(:empty) { min-height:40vh; }
+}

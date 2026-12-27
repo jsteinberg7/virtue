@@ -1,0 +1,6 @@
+.chat-runtime, .chat-thread-root { display:contents; }
+.chat-thread { position:relative; display:flex; flex-direction:column; flex:1; min-height:0; }
+.chat-scroll-latest { position:absolute; bottom:8px; align-self:center; }
+.chat-scroll-latest:disabled { display:none; }
+.chat-earlier { display:block; margin:8px auto; padding:5px 10px; color:var(--muted); font-size:12px; border-radius:6px; }
+.chat-earlier:hover,.chat-earlier:focus-visible { color:var(--ink); background:var(--hover); }

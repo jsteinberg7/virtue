@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Send one journal tool request to the Virtue app running under this macOS account."""
+
+import argparse
+import ctypes
+import errno
+import json
+import os
+import re
+import socket
+import stat
+import struct
+import sys
+
+REQUEST_LIMIT = 1024 * 1024
+REPLY_LIMIT = 4 * 1024 * 1024
+
+
+class ClientError(Exception):
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(message)
+
+
+def private_endpoint(path):
+    parent = os.lstat(os.path.dirname(path))
+    endpoint = os.lstat(path)
+    uid = os.geteuid()
+    if not (stat.S_ISDIR(parent.st_mode) and parent.st_uid == uid and stat.S_IMODE(parent.st_mode) == 0o700
+            and stat.S_ISSOCK(endpoint.st_mode) and endpoint.st_uid == uid and stat.S_IMODE(endpoint.st_mode) == 0o600):
+        raise ClientError("unsafe_endpoint", "The local agent folder or socket has unsafe ownership or permissions.")
+
+
+def peer_uid(connection):
+    if hasattr(socket, "SO_PEERCRED"):
+        info = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+        return struct.unpack("3i", info)[1]
+    # Python on macOS does not expose the BSD getpeereid() supplied by libSystem.
+    getpeer = ctypes.CDLL(None, use_errno=True).getpeereid
+    getpeer.argtypes = (ctypes.c_int, ctypes.POINTER(ctypes.c_uint), ctypes.POINTER(ctypes.c_uint))
+    uid, gid = ctypes.c_uint(), ctypes.c_uint()
+    if getpeer(connection.fileno(), ctypes.byref(uid), ctypes.byref(gid)) != 0:
+        raise ClientError("unsafe_endpoint", "Could not verify the local server’s account.")
+    return uid.value
+
+
+def rpc(path, tool, args):
+    request = json.dumps({"tool": tool, "args": args}, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    if len(request) > REQUEST_LIMIT:
+        raise ClientError("invalid_request", "The request exceeds 1 MiB.")
+    private_endpoint(path)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(55)
+        connection.connect(path)
+        if peer_uid(connection) != os.geteuid():
+            raise ClientError("unsafe_endpoint", "The local server belongs to another account.")
+        connection.sendall(request + b"\n")
+        connection.shutdown(socket.SHUT_WR)
+        if tool in ("review_journal", "read_entries"):
+            connection.settimeout(None)
+        with connection.makefile("rb") as stream:
+            line = stream.readline(REPLY_LIMIT + 2)
+    if not line:
+        raise ClientError("disconnected", "The app closed the connection. Check that the library is unlocked and local agent access is on.")
+    if len(line) > REPLY_LIMIT + 1 or not line.endswith(b"\n"):
+        raise ClientError("invalid_response", "The app returned an incomplete or oversized response.")
+    try:
+        reply = json.loads(line)
+    except (ValueError, UnicodeError):
+        raise ClientError("invalid_response", "The app returned invalid JSON.") from None
+    if not isinstance(reply, dict) or type(reply.get("ok")) is not bool:
+        raise ClientError("invalid_response", "The app returned an invalid response.")
+    return reply
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="virtue", description=__doc__,
+        epilog="Examples:\n  virtue list-tools\n  virtue list_journals\n  virtue search_journal --stdin < query.json\n"
+               "Use --stdin for private text to keep it out of shell history and process arguments.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("tool", help="list-tools, or a tool name from the app’s catalog")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--json", metavar="OBJECT", help="JSON object of tool arguments")
+    inputs.add_argument("--stdin", action="store_true", help="read the JSON arguments from standard input")
+    parser.add_argument("--socket", metavar="PATH", help="use a different private local agent socket")
+    options = parser.parse_args()
+    try:
+        name = options.tool.replace("-", "_")
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name):
+            raise ClientError("invalid_request", "Enter a tool name from virtue list-tools.")
+        raw = sys.stdin.buffer.read(REQUEST_LIMIT + 1) if options.stdin else (options.json if options.json is not None else "{}").encode()
+        if len(raw) > REQUEST_LIMIT:
+            raise ClientError("invalid_request", "The request exceeds 1 MiB.")
+        try:
+            args = json.loads(raw)
+        except (ValueError, UnicodeError):
+            raise ClientError("invalid_request", "Tool arguments must be a valid JSON object.") from None
+        if not isinstance(args, dict):
+            raise ClientError("invalid_request", "Tool arguments must be a JSON object.")
+        path = os.path.abspath(options.socket) if options.socket else "/private/tmp/virtue-agent-%d/agent.sock" % os.geteuid()
+        reply = rpc(path, name, args)
+    except ClientError as error:
+        reply = {"ok": False, "error": {"code": error.code, "message": str(error)}}
+    except OSError as error:
+        if error.errno in (errno.ENOENT, errno.ECONNREFUSED):
+            code, message = "unavailable", "Open and unlock Virtue, then check Allow local agents in Settings."
+        else:
+            code, message = "connection_failed", "Could not complete the local request. Check Virtue before retrying a change."
+        reply = {"ok": False, "error": {"code": code, "message": message}}
+    except (ValueError, UnicodeError, RecursionError):
+        reply = {"ok": False, "error": {"code": "invalid_request", "message": "Arguments must contain valid JSON values."}}
+    print(json.dumps(reply, ensure_ascii=False, separators=(",", ":")))
+    return 0 if reply["ok"] else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        sys.exit(1)

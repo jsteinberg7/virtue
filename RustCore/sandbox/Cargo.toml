@@ -1,0 +1,17 @@
+[package]
+name = "virtue-sandbox"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+flate2 = "1"
+libc = "0.2"
+serde_json = "1"
+tessera-quickjs-wasm = "=0.1.1590004"
+wasmi = { version = "2.0.6", default-features = false, features = ["std", "stable", "validate", "portable-dispatch"] }
+
+[profile.release]
+strip = true
+panic = "abort"

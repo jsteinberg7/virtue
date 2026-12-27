@@ -1,0 +1,76 @@
+aside footer { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+#open-settings, #close-settings { flex:none; display:grid; place-items:center; width:28px; height:28px; padding:4px; border-radius:5px; color:var(--muted); }
+#open-settings:hover, #close-settings:hover { color:var(--ink); }
+#settings { width:min(520px,92vw); max-height:min(620px,92vh); padding:0; overflow:hidden; background:var(--raised); color:var(--ink); border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 70px light-dark(#24243533,#0009); }
+#settings[open] { display:flex; flex-direction:column; }
+#settings [hidden] { display:none; }
+#settings::backdrop { background:light-dark(#15151f38,#08090c80); }
+.settings-head { display:flex; align-items:center; justify-content:space-between; padding:14px 17px 7px 20px; }
+.settings-head h2 { font-size:19px; font-weight:620; letter-spacing:-.35px; margin:0; }
+.settings-search { display:flex; align-items:center; gap:8px; padding:7px 10px; margin:6px 20px 8px; color:var(--muted); border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+.settings-search:focus-within { border-color:var(--accent); }
+.settings-search .icon { width:14px; height:14px; }
+#settings-query { min-width:0; width:100%; padding:0; outline:0; border:0; background:transparent; color:var(--ink); font-size:13px; }
+#settings-list { overflow:auto; padding:3px 20px 15px; overscroll-behavior:contain; }
+#settings-list section { padding:8px 0 6px; }
+#settings-list section + section { border-top:1px solid var(--line); }
+#settings-list h3 { margin:0 0 4px; color:var(--muted); font-size:11px; font-weight:600; }
+.settings-row { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:33px; padding:3px 0; font-size:13px; }
+.settings-row input[type=checkbox] { accent-color:var(--accent); width:15px; height:15px; margin:0 2px; }
+.settings-row button, .settings-row select { color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:4px 8px; font-size:12px; }
+.settings-row button:hover { background:var(--hover); }
+.settings-detail-row { flex-wrap:wrap; padding-block:7px; }
+.settings-detail-row > div:first-child { flex:1 1 240px; }
+.settings-detail-row small { display:block; margin-top:3px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere; }
+.backup-actions { display:flex; gap:5px; flex-wrap:wrap; }
+.settings-detail-row button:disabled { opacity:.55; }
+#backup-notice:not([hidden]) { display:flex; flex:none; align-items:center; gap:2px; margin-top:auto; padding:5px 0; }
+#backup-notice:not([hidden]) + footer { margin-top:0; }
+#backup-notice button { display:inline-flex; align-items:center; gap:6px; border-radius:5px; padding:5px; color:var(--muted); font-size:12px; text-align:left; }
+#backup-notice button:hover { color:var(--ink); }
+#backup-notice button[hidden] { display:none; }
+#backup-notice .icon { width:14px; height:14px; flex:none; }
+#backup-notice-dismiss { margin-inline-start:auto; }
+@media (max-width:600px) {
+    #backup-notice:not([hidden]) { grid-row:2; grid-column:1 / -1; padding:0; }
+}
+#settings-zoom { display:inline-flex; align-items:center; gap:3px; }
+#settings-zoom button { min-width:26px; height:26px; padding:0 5px; }
+#settings-zoom #zoom-reset { min-width:45px; font-variant-numeric:tabular-nums; }
+#settings-zoom button:disabled { opacity:.4; cursor:default; background:var(--panel); }
+#settings-theme { display:flex; gap:1px; padding:2px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+#settings-theme label { position:relative; cursor:pointer; }
+#settings-theme input { position:absolute; opacity:0; width:1px; height:1px; }
+#settings-theme span { display:block; padding:3px 8px; color:var(--muted); border-radius:4px; font-size:12px; }
+#settings-theme input:checked + span { color:var(--ink); background:var(--selected); }
+#settings-theme input:focus-visible + span { outline:2px solid var(--accent); }
+#settings-empty { padding:4px 0 12px; color:var(--muted); font-size:13px; }
+#shortcut-dialog { width:min(580px,94vw); max-height:min(620px,90vh); padding:0; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:var(--raised); overflow:hidden; }
+#shortcut-dialog[open] { display:flex; flex-direction:column; }
+#shortcut-dialog::backdrop { background:light-dark(#15151f38,#08090c80); }
+#shortcut-dialog [hidden] { display:none; }
+#shortcut-close { font-size:20px; border-radius:5px; width:28px; height:28px; color:var(--muted); }
+#shortcut-search { min-width:0; width:100%; border:0; outline:0; background:transparent; color:var(--ink); font-size:13px; }
+#shortcut-list { padding:0 16px 12px; overflow:auto; }
+.shortcut-row { display:flex; align-items:center; gap:5px; padding:5px 2px; min-height:35px; font-size:13px; }
+.shortcut-row + .shortcut-row { border-top:1px solid var(--line); }
+.shortcut-row span { min-width:0; flex:1; }
+.shortcut-binding, .shortcut-adjust { padding:4px 7px; font-size:12px; border-radius:5px; }
+.shortcut-binding { border:1px solid var(--line); background:var(--panel); }
+.shortcut-binding[aria-pressed=true] { border-color:var(--accent); }
+.shortcut-adjust { color:var(--muted); }
+#shortcut-message, #shortcut-empty { margin:0; padding:4px 20px 10px; font-size:12px; color:var(--muted); }
+#shortcut-message:empty { display:none; }
+
+#settings.backup-detail { width:min(430px,92vw); }
+#settings.backup-detail :is(.settings-search,h3,.settings-row:not(#automatic-backup-row),#automatic-backup-disable) { display:none; }
+#settings.backup-detail #settings-list { padding-bottom:20px; }
+#settings.backup-detail #automatic-backup-row,
+#automatic-backup-row.backup-problem { display:block; }
+#automatic-backup-row.backup-problem #backup-heading { font-weight:600; }
+#automatic-backup-row.backup-problem #automatic-backup-status { font-size:13px; color:var(--ink); margin-block:6px 10px; }
+#automatic-backup-row.backup-problem .backup-actions,
+#settings.backup-detail .backup-actions { margin-top:16px; gap:8px; align-items:center; }
+#automatic-backup-row .recommended { order:-1; background:var(--ink); color:var(--panel); font-weight:550; }
+#automatic-backup-row .recommended:hover { opacity:.88; }
+#settings.backup-detail #backup-all-settings { margin-left:auto; color:var(--muted); background:none; border-color:transparent; }

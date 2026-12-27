@@ -1,0 +1,18 @@
+#reference-picker {
+    position: fixed;
+    inset: min(14vh, 110px) 0 auto;
+    z-index: 12;
+    width: min(530px, 86vw);
+    margin: 0 auto;
+    padding: 0;
+    color: var(--ink);
+    background: var(--raised);
+    border: 1px solid light-dark(#c5c5ce, #44454f);
+    border-radius: 12px;
+    box-shadow: 0 16px 80px light-dark(#18182a29, #0008), 0 0 0 100vmax light-dark(#24243133, #0a0a0d88);
+}
+#reference-picker[open]::before { content: ''; position: fixed; inset: 0; z-index: -1; }
+#reference-picker .icon { color: var(--muted); }
+#reference-picker button { color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; font-size: 10px; }
+#reference-query { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font-size: 15px; }
+#reference-results { max-height: min(46vh, 370px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-top: 1px solid var(--line); }

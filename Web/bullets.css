@@ -1,0 +1,10 @@
+html .prose.bullet {
+    --bullet-step:1.25em;
+    position:relative; margin-block:.15em; text-indent:0;
+    margin-inline-start:min(calc(var(--paragraph-indent,0px) + var(--bullet-level) * var(--bullet-step)),50%);
+}
+.prose.bullet::after {
+    content:attr(data-bullet-marker); position:absolute; inset-block-start:0; inset-inline-end:100%;
+    inline-size:var(--bullet-step); color:var(--muted); pointer-events:none; user-select:none;
+}
+.prose.bullet:empty::before { content:none; }

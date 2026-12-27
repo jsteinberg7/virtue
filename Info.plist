@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.local.virtue</string>
+<key>CFBundleExecutable</key><string>Virtue</string>
+<key>CFBundleIconFile</key><string>Virtue.icns</string>
+<key>CFBundleDisplayName</key><string>Virtue</string>
+<key>CFBundleName</key><string>Virtue</string>
+<key>CFBundleAlternateNames</key><array><string>Journal</string><string>Write</string><string>Reflect</string></array>
+<key>MDItemKeywords</key><string>journal, write, reflect, journaling, writing, diary</string>
+<key>MDItemDescription</key><string>A private journal to write in and reflect on.</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.18.34</string>
+<key>CFBundleVersion</key><string>71</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPhotoLibraryUsageDescription</key><string>Virtue uses Photos to link the items you choose and open them later. The originals stay in your Photos library.</string>
+<key>NSAppleMusicUsageDescription</key><string>Play the Apple Music song you choose from your journal.</string>
+<key>NSAppleEventsUsageDescription</key><string>Virtue controls Spotify when you play a song and asks Pages to export documents you choose to import.</string>
+</dict></plist>

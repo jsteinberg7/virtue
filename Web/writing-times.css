@@ -1,0 +1,19 @@
+article > time[role="button"] { cursor:pointer; border-radius:3px; }
+article > time[role="button"]:hover, article > time[role="button"]:focus-visible { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+#writing-times { position:fixed; inset:auto; margin:0; width:max-content; max-width:calc(100vw - 16px); box-sizing:border-box; padding:10px 10px 10px 13px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); box-shadow:0 4px 18px light-dark(#18182a26,#0007); }
+#writing-times:popover-open { display:flex; align-items:flex-start; gap:12px; }
+#writing-times > div { display:grid; gap:3px; }
+#writing-time-label, #writing-time-note { color:var(--muted); font-size:11px; line-height:1.35; }
+#writing-time-details { font-size:13px; font-weight:550; line-height:1.45; font-variant-numeric:tabular-nums; }
+#close-writing-times { color:var(--muted); width:20px; height:20px; padding:0; border-radius:4px; font-size:16px; line-height:1; }
+#close-writing-times:hover, #close-writing-times:focus-visible { color:var(--ink); background:var(--hover); }
+#writing-times form:not([hidden]) { display:flex; gap:6px; margin-top:5px; }
+#writing-times input,#writing-times form button { color:var(--ink); padding:4px 8px; font:inherit; font-size:12px; border-radius:5px; }
+#import-year-value { width:66px; }
+#writing-times input { background:var(--bg); border:1px solid var(--line); }
+#writing-times form button { background:var(--hover); }
+#writing-times form button:disabled { opacity:.45; }
+#writing-times form #choose-import-date { background:transparent; color:var(--muted); }
+#writing-times form #choose-import-date:hover { color:var(--ink); }
+#writing-times input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+#writing-time-details:empty { display:none; }

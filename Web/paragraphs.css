@@ -1,0 +1,2 @@
+html:not(.flush-paragraphs) article > .prose { --paragraph-indent:2em; }
+.prose:not(.quote,.bullet) { text-indent:var(--paragraph-indent,0); }

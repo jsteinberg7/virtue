@@ -1,0 +1,9 @@
+#searchScope { background:var(--raised); border:1px solid var(--line); border-radius:5px; padding:6px; font-size:12px; }
+#searchResults { flex:none; max-height:min(24vh,190px); overflow:auto; padding:4px 14px 8px; background:var(--panel); border-bottom:1px solid var(--line); }
+#searchResults[hidden] { display:none; }
+.result-group { color:var(--muted); font-size:11px; padding:7px 8px 3px; }
+.result-line { display:block; width:100%; padding:5px 8px; border-radius:4px; text-align:left; font-size:12px; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.result-line[aria-current="true"] { background:var(--selected); }
+.result-line mark { background:transparent; color:var(--accent); font-weight:650; }
+.result-page { padding:6px 8px; color:var(--accent); font-size:12px; }
+#searchBar button:disabled { opacity:.42; }

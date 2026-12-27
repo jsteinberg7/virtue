@@ -1,0 +1,100 @@
+#drawing-dialog {
+    width: min(896px, 95vw, max(440px, calc(153.6vh - 228px)));
+    max-width: 95vw;
+    max-height: 96vh;
+    margin: auto;
+    padding: 0 15px 13px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 16px 70px light-dark(#24243533,#0009);
+    font-size: 13px;
+    user-select: none;
+    overscroll-behavior: contain;
+    container-type: inline-size;
+}
+#drawing-dialog::backdrop { background: light-dark(#15151f38,#08090c80); }
+#drawing-dialog canvas {
+    display: block;
+    width: min(100%, max(128px, calc(153.6vh - 260px)));
+    margin: auto;
+    aspect-ratio: 8 / 5;
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 7px;
+    box-shadow: 0 0 0 1px var(--line);
+    touch-action: none;
+    cursor: crosshair;
+}
+#drawing-dialog .drawing-erase { cursor: cell; }
+#drawing-dialog :is(.drawing-head,.drawing-tools,.drawing-bottom,[role="group"]) {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+#drawing-dialog .drawing-head { height: 48px; }
+#drawing-dialog strong { margin-right: auto; font-size: 14px; font-weight: 600; }
+#drawing-dialog button {
+    display: grid;
+    place-items: center;
+    padding: 0 9px;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+#drawing-dialog :is(button:has(svg),[role="group"] button) { padding: 0; }
+#drawing-dialog button:disabled { opacity: .42; cursor: default; background: transparent; }
+#drawing-dialog button[aria-pressed="true"] { background: var(--selected); }
+#drawing-dialog .drawing-tools {
+    margin: 12px auto;
+    justify-content: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+}
+#drawing-dialog .drawing-sizes {
+    padding: 0 14px;
+    border-inline: 1px solid var(--line);
+}
+#drawing-dialog :is(.drawing-sizes,.drawing-colors) button::before {
+    content: '';
+    width: var(--dot, 18px);
+    height: var(--dot, 18px);
+    border-radius: 50%;
+    background: var(--swatch, currentColor);
+}
+#drawing-dialog .drawing-colors button[aria-pressed="true"] { background: transparent; }
+#drawing-dialog .drawing-colors button[aria-pressed="true"]::before {
+    box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--swatch);
+}
+#drawing-dialog .drawing-bottom {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    gap: 7px;
+}
+#drawing-dialog [role="status"] { margin-right: auto; color: var(--muted); }
+#drawing-dialog .drawing-bottom button { white-space: nowrap; }
+#drawing-dialog button[data-action="insert"] { background: var(--ink); color: var(--bg); padding: 0 13px; }
+#drawing-dialog button[data-action="insert"]:hover:enabled { opacity: .85; }
+#drawing-dialog.drawing-discard button[data-action="insert"] { background: #b8373a; color: white; }
+@container (max-width: 445px) {
+    #drawing-dialog canvas { width: min(100%, max(128px, calc(153.6vh - 320px))); }
+    #drawing-dialog .drawing-colors { justify-content: center; width: 100%; }
+    #drawing-dialog .drawing-sizes { border-right: 0; padding-right: 0; }
+    #drawing-dialog .drawing-bottom { flex-wrap: wrap; justify-content: flex-end; }
+    #drawing-dialog [role="status"]:not(:empty) { width: 100%; }
+}
+
+@media (max-height: 460px) {
+    #drawing-dialog { padding: 0 10px 7px; }
+    #drawing-dialog .drawing-head { height: 38px; }
+    #drawing-dialog .drawing-tools { margin: 6px auto; gap: 4px 8px; }
+    #drawing-dialog .drawing-bottom { padding-top: 6px; }
+    #drawing-dialog .drawing-sizes { padding: 0 8px; }
+    @container (min-width: 390px) {
+        #drawing-dialog .drawing-sizes { border-right: 1px solid var(--line); }
+        #drawing-dialog .drawing-colors { width: auto; }
+        #drawing-dialog canvas { width: min(100%, max(128px, calc(153.6vh - 204px))); }
+    }
+}

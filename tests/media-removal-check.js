@@ -1,0 +1,72 @@
+const photo = {type:'image',src:'photos/coast.jpg',name:'Linked picture',href:'https://www.youtube.com/watch?v=fixture'};
+const second = {type:'image',src:'photos/shore.jpg',name:'Shore'};
+const group = {id:'group',type:'media',items:[photo,second]};
+const copied = {type:'image',src:'photos/shore.jpg',name:'Copy'};
+const linked = {type:'image',photoId:'photo-reference',name:'Reference'};
+const entry = {id:'a',title:'Example',date:'2026-12-08',blocks:[paragraph('Before'),group,paragraph('After')],attachments:[linked,copied]};
+const catalog = {currentId:'personal',journals:[{id:'personal',name:'Test'}]};
+loadJournal(catalog,[entry]);
+const article = section(entry.id), prose = article.querySelector('.prose'), gallery = () => article.querySelector('.gallery');
+const picture = gallery().querySelector('img');
+await picture.decode();
+const rect = picture.getBoundingClientRect();
+assert(rect.width && rect.height && Math.abs(rect.width/rect.height - picture.naturalWidth/picture.naturalHeight) < 0.02,
+    'Inline picture displays its complete natural aspect ratio');
+gallery().querySelector('.media-link').click();
+assert(virtueTest.messages.at(-1).op === 'openLink' && virtueTest.messages.at(-1).url === photo.href,
+    'A linked thumbnail opens its stored URL only on request');
+
+async function clickRemove() {
+    const button = gallery().querySelector('.remove');
+    button.scrollIntoView({block:'center'});
+    await frames();
+    const rect = button.getBoundingClientRect(), x = rect.x+rect.width/2, y = rect.y+rect.height/2;
+    assert(document.elementFromPoint(x,y) === button,'Remove button is under the pointer');
+    await virtueTest.mouse('down',x,y);
+    await virtueTest.mouse('up',x,y);
+}
+prose.focus(); getSelection().collapse(prose.firstChild,6);
+document.execCommand('insertText',false,'!');
+await frames();
+await clickRemove();
+assert(group.items.length===1 && group.items[0]===second && !article.querySelector('.media-link'),'Remove just the linked picture');
+await frames();
+await clickRemove();
+assert(!gallery() && entry.blocks.length===2 && article.querySelector('.prose')===prose,'Removing the final picture preserves the surrounding editor');
+await frames();
+await virtueTest.history('undo');
+assert(gallery() && entry.blocks[1]===group && group.items[0]===second,'Native Undo restores an entire removed gallery at its original position');
+await virtueTest.history('undo');
+assert(group.items[0]===photo && group.items[1]===second && gallery().querySelector('.media-link'),'Native Undo restores original image, link and order');
+await virtueTest.history('undo');
+assert(entry.blocks[0].text==='Before','Earlier text typing remains in native undo history');
+await virtueTest.history('redo'); await virtueTest.history('redo');
+assert(entry.blocks[0].text==='Before!' && group.items.length===1,'Native Redo replays text and image removal in order');
+await virtueTest.history('undo');
+article.querySelector('.entry-attachments').click();
+if (el('photo-gallery').open) el('photo-gallery-manage').click();
+el('entry-attachment-list').querySelector('.attachment-remove').click();
+assert(entry.attachments.length===1 && entry.attachments[0]===copied,'Removing a Photos reference affects only the selected item');
+await virtueTest.history('undo');
+assert(entry.attachments[0]===linked && entry.attachments.length===2,'Native Undo restores a Photos reference inside the attachments dialog');
+await virtueTest.history('redo');
+el('entry-attachments-dialog').close(); await frames();
+await virtueTest.history('undo');
+assert(entry.attachments[0]===linked && entry.attachments.length===2,'Undo also works after closing attachments');
+await clickRemove();
+prose.focus(); getSelection().collapse(prose.firstChild,prose.firstChild.length);
+document.execCommand('insertText',false,'?');
+await clickRemove();
+await virtueTest.history('undo');
+assert(group.items.length===1 && group.items[0]===second && entry.blocks[0].text==='Before!?','Undo removes only the last click from a sequence containing typing');
+await virtueTest.history('undo');
+assert(entry.blocks[0].text==='Before!' && group.items.length===1,'Undo reaches the typing between clicks');
+await virtueTest.history('undo');
+assert(group.items[0]===photo && group.items[1]===second,'Undo reaches the first click independently');
+flushJournalSave(true);
+const saved = virtueTest.messages.findLast(m=>m.op==='save');
+assert(JSON.parse(saved.snapshot)[0].blocks[1].items[0].href===photo.href && JSON.parse(saved.snapshot)[0].attachments[0].photoId===linked.photoId,
+    'Restored source links and attachment positions are autosaved');
+loadJournal(catalog,JSON.parse(saved.snapshot));
+assert(current().blocks[1].items.length===2 && current().attachments.length===2,'Restored items survive reopening');
+return 'Natural proportions, linked thumbnails, native text/media Undo and Redo, modal attachments and save/reload.';

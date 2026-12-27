@@ -1,0 +1,29 @@
+#shortcut-tip {
+    position: fixed;
+    inset: auto;
+    z-index: 20;
+    margin: 0;
+    max-width: calc(100vw - 16px);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 7px 5px 9px;
+    border: 1px solid light-dark(#bfc0ca, #494a50);
+    border-radius: 8px;
+    background: light-dark(#ffffff, #303135);
+    color: light-dark(#303137, #f0f0f2);
+    box-shadow: 0 2px 6px light-dark(#18182a1c, #0005);
+    font: 500 12px/18px -apple-system, BlinkMacSystemFont, sans-serif;
+    user-select: none;
+}
+#shortcut-tip.info { width:max-content; max-width:min(240px, calc(100vw - 16px)); padding:7px 10px; font-weight:400; }
+#shortcut-tip[hidden] { display: none; }
+#shortcut-tip kbd {
+    flex: none;
+    margin: 0;
+    padding: 0 4px;
+    border: 1px solid light-dark(#cecfd6, #56575e);
+    border-radius: 4px;
+    color: light-dark(#51525d, #ced0d6);
+    font: 400 11px/16px -apple-system, BlinkMacSystemFont, sans-serif;
+}

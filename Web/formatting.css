@@ -1,0 +1,31 @@
+.prose a { color:light-dark(#534596, #bab4ff); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.16em; }
+.prose.quote {
+    margin-block:16px;
+    padding-inline-start:14px;
+    border-inline-start:3px solid light-dark(#92939b, #85858c);
+    color:light-dark(#3c3c49, #e1e1e6);
+}
+.structural-undo-input { position:fixed; left:0; top:0; width:1px; height:1px; opacity:0; pointer-events:none; padding:0; border:0; }
+#formatBar {
+    position:fixed; z-index:4; display:flex; align-items:center; gap:2px; padding:3px;
+    color:var(--ink); background:var(--raised); border:1px solid light-dark(#c2c2ca, #43444f); border-radius:7px;
+    box-shadow:0 3px 15px light-dark(#18182a22, #0006);
+}
+#formatBar[hidden], #formatBar button[hidden], #linkDialog button[hidden] { display:none; }
+#formatBar button { min-width:27px; height:25px; border-radius:4px; padding:0 6px; font-size:13px; }
+#formatQuote .icon { width:15px; height:15px; fill:currentColor; stroke:none; }
+#formatBar button[aria-pressed="true"] { color:light-dark(#463a83, #d9d5ff); background:light-dark(#e6e3f8, #3b364f); }
+#linkDialog {
+    width:min(350px,85vw); color:var(--ink); background:var(--raised); border:1px solid light-dark(#c6c6ce, #42434c);
+    border-radius:10px; padding:18px; box-shadow:0 12px 50px light-dark(#18182a29, #0008);
+}
+#linkDialog::backdrop { background:light-dark(#24243133, #09090d85); }
+#linkHeading { font-size:16px; margin:0 0 14px; }
+#linkDialog label { display:block; color:var(--muted); margin-bottom:5px; font-size:12px; }
+#linkUrl { width:100%; background:var(--bg); border:1px solid light-dark(#bbbbc5, #484a56); border-radius:5px; padding:7px 9px; }
+#linkUrl:focus { outline:1px solid var(--accent); }
+#linkError:not(:empty) { display:block; margin-top:6px; color:light-dark(#9f282f, #ffc6c6); }
+.link-actions { display:flex; gap:4px; margin-top:14px; align-items:center; }
+.link-actions span { flex:1; }
+.link-actions button { font-size:12px; border-radius:5px; padding:6px 8px; }
+#applyLink { background:var(--purple); color:white; }

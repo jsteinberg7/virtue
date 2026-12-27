@@ -1,0 +1,57 @@
+const catalog={currentId:'personal',journals:[{id:'personal',name:'Personal'}]};
+const a={id:'one',title:'A walk',date:'2026-12-06',blocks:[paragraph('A quiet road home.')]};
+const b={id:'two',title:'Morning',date:'2026-12-07',blocks:[paragraph('I took the early train.')]};
+loadJournal(catalog,[a,b]); el('index-entry-'+a.id).click(); openReflect(); reflectModels(['Synthetic']);
+const panel=el('reflection'), handle=el('chat-resizer'), fold=panel.querySelector('.chat-collapse');
+const opener=el('reflect'), box=panel.querySelector('textarea');
+const width=()=>Math.round(panel.getBoundingClientRect().width);
+const edits=()=>virtueTest.messages.filter(m=>m.op==='chatPanelWidth');
+const key=name=>handle.dispatchEvent(new KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true}));
+const type=text=>{ box.value=text; box.dispatchEvent(new Event('input',{bubbles:true})); };
+const dragHandle=()=>{ const r=handle.getBoundingClientRect(); return [r.left+r.width/2,r.top+90]; };
+await frames(3);
+setChatPanelWidth(321); await frames(2);
+assert(width()===321 && !edits().length,'A restored chat width applies without writing a preference');
+const [x,y]=dragHandle(); await virtueTest.mouse('down',x,y); await virtueTest.mouse('drag',x-30,y);
+assert(Math.abs(width()-351)<=1 && !edits().length,'A native mouse drag widens the right-hand panel live');
+await virtueTest.mouse('up',x-30,y);
+assert(edits().length===1 && Math.abs(edits()[0].width-351)<=1,'Releasing the divider persists exactly one width');
+handle.focus(); key('ArrowLeft'); await frames(2);
+assert(width()===359 && handle.getAttribute('aria-valuenow')==='359','Left arrow grows the chat and updates its accessible value');
+key('ArrowRight'); key('Home'); await frames(2);
+assert(width()===280 && edits().at(-1).width===280,'Home selects the minimum chat width');
+key('End'); await frames(3);
+assert(width()<=720 && width()===+handle.getAttribute('aria-valuemax'),'End selects the available width');
+if (getComputedStyle(panel).position!=='absolute') assert(el('editor-region').clientWidth>=330,'Docked chat leaves room to write');
+key('Enter'); await frames(2);
+assert(edits().at(-1).width===null,'Return restores the responsive default');
+const defaultWidth=width(); setChatPanelWidth(900); setChatPanelWidth(-5);
+assert(width()===defaultWidth,'Invalid native width preferences are ignored');
+setChatPanelWidth(333); await frames(3);
+el('chat-context-toggle').click(); panel.querySelector('.chat-add-entry').click();
+type('What stands out in this entry?'); panel.querySelector('form').requestSubmit();
+const request=virtueTest.messages.findLast(m=>m.op==='fixtureContext');
+type('My follow-up');
+fold.click();
+assert(panel.hidden && opener.getAttribute('aria-label')==='Expand chat' && opener.getClientRects().length && document.activeElement===opener,
+    'Header collapse moves focus to a visible, labeled reopen button');
+const host=section('one').querySelector('.prose');
+host.focus(); getSelection().setBaseAndExtent(...textPoint(host,0),...textPoint(host,7));
+virtueTest.reply(request.id,'The road was quiet.',true);
+opener.click(); await frames(2);
+assert(!panel.hidden && width()===333 && panel.querySelector('.reflect-log').textContent.includes('The road was quiet.') &&
+    box.value==='My follow-up' && panel.querySelector('.chat-source-list').textContent.includes(a.title) && !panel.querySelector('.chat-passage') &&
+    !virtueTest.messages.some(m=>m.op==='cancelReflect' && m.id===request.id),
+    'A reply can finish while collapsed and reopening preserves the draft and scope even with incidental highlighted writing');
+const [dragX,dragY]=dragHandle(), end=document.body.clientWidth-5, before=edits().length;
+await virtueTest.mouse('down',dragX,dragY); await virtueTest.mouse('drag',end,dragY); await virtueTest.mouse('up',end,dragY);
+assert(panel.hidden && edits().length===before,'Dragging to the right edge collapses without replacing the preferred width');
+command('reflect'); await frames(2);
+assert(width()===333 && box.value==='My follow-up','The Chat command reopens at the saved width');
+fold.click(); const second=section(b.id).querySelector('.prose'); second.focus();
+getSelection().setBaseAndExtent(...textPoint(second,2),...textPoint(second,7));
+addSelectionToChat();
+assert(!panel.hidden && panel.querySelector('.chat-passage') && !isChatCollapsed(),'Explicit Add to chat can still change context from a collapsed chat');
+fold.click(); loadJournal({currentId:'business',journals:[{id:'business',name:'Work'}]},[]);
+assert(!isChatCollapsed() && opener.getAttribute('aria-label')==='Chat','A journal switch clears collapsed chat state');
+return 'Native chat divider, min/max and keyboard controls, collapse/reopen, late model reply, preserved draft and journal isolation.';

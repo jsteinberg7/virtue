@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><meta http-equiv="x-dns-prefetch-control" content="off"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; img-src file:; media-src file:; connect-src 'none'; frame-src https://embed.music.apple.com https://open.spotify.com https://music.amazon.com https://music.amazon.ca https://music.amazon.co.uk https://music.amazon.de https://music.amazon.fr https://music.amazon.it https://music.amazon.es https://music.amazon.co.jp https://music.amazon.com.au https://music.amazon.com.br https://music.amazon.com.mx https://music.amazon.in; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="bookmarks.css">
+<link rel="stylesheet" href="counts.css">
+<link rel="stylesheet" href="focus.css">
+<link rel="stylesheet" href="minimap.css">
+<link rel="stylesheet" href="writing-times.css">
+<link rel="stylesheet" href="attachments.css">
+<link rel="stylesheet" href="paragraphs.css">
+<link rel="stylesheet" href="bullets.css">
+<link rel="stylesheet" href="tables.css">
+<link rel="stylesheet" href="charts.css">
+<script defer src="paragraphs.js"></script>
+<link rel="stylesheet" href="journals.css">
+<link rel="stylesheet" href="settings.css">
+<script defer src="settings.js"></script>
+<script defer src="panel-resize.js"></script>
+<script defer src="sidebar.js"></script>
+<script defer src="chat-layout.js"></script>
+<script defer src="entry-selection.js"></script>
+<script defer src="select-line.js"></script>
+<script defer src="shortcuts.js"></script>
+<title>Virtue</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="songs.css"><link rel="stylesheet" href="commands.css"><link rel="stylesheet" href="reflection.css"><link rel="stylesheet" href="chat-context.css"><link rel="stylesheet" href="chat-runtime.css"><link rel="stylesheet" href="chat-surface.css"><link rel="stylesheet" href="chat-history.css"><link rel="stylesheet" href="search.css"><link rel="stylesheet" href="formatting.css"><link rel="stylesheet" href="tooltips.css">
+<link rel="stylesheet" href="drawing.css">
+<link rel="stylesheet" href="reference-picker.css">
+<link rel="stylesheet" href="references.css">
+</head><body>
+<aside id="journal-sidebar" aria-label="Journal sidebar">
+    <div id="sidebar-heading">
+        <button id="journal-switcher" type="button" aria-haspopup="dialog" aria-controls="journal-dialog" aria-expanded="false" data-tip="Switch journal" data-shortcut="journals">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.1h10.5v13.8H5a1.8 1.8 0 0 1-1.8-1.8V4.9A1.8 1.8 0 0 1 5 3.1ZM3.2 14.9c0-1 .8-1.8 1.8-1.8h10.5M6.6 3.4v9.5"/></svg>
+            <span id="journal-label">Journal</span>
+            <svg class="icon journal-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m6.7 7.4 3.3-3.3 3.3 3.3m-6.6 5.2 3.3 3.3 3.3-3.3"/></svg>
+        </button>
+        <button type="button" id="sidebar-toggle" aria-label="Hide sidebar" aria-expanded="true" aria-controls="journal-sidebar" data-tip="Hide sidebar" data-shortcut="sidebar">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.3" y="3.6" width="15.4" height="12.8" rx="2.5"/><path d="M7.4 4v12"/></svg>
+        </button>
+    </div>
+    <button id="newEntry" data-tip="New entry" data-shortcut="new">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>
+        New entry
+    </button>
+    <nav id="index" aria-label="Journal entries"></nav>
+    <div id="backup-notice" hidden>
+        <button type="button" id="backup-notice-open"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.3 14.8a3.7 3.7 0 0 1-.4-7.4 5.3 5.3 0 0 1 10.2-.7 4.1 4.1 0 0 1 .1 8.1Z"/></svg><span></span></button>
+        <button type="button" id="backup-notice-dismiss" aria-label="Dismiss backup suggestion" data-tip="Dismiss"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8m0-8-8 8"/></svg></button>
+    </div>
+    <footer><div><span class="status-dot"></span>On this Mac<br><small id="status">Unencrypted</small></div>
+        <button id="open-settings" type="button" data-tip="Settings" aria-label="Settings" aria-controls="settings" aria-haspopup="dialog" data-shortcut="settings">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 4 .7-2h3.6l.7 2 1.8 1 2.1-.4 1.8 3.1-1.4 1.6v2.1l1.4 1.6-1.8 3.1-2.1-.4-1.8 1-.7 2h-3.6l-.7-2-1.8-1-2.1.4-1.8-3.1 1.4-1.6V9.3L3.8 7.7l1.8-3.1 2.1.4Z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+    </footer>
+    <div id="sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="journal-sidebar" aria-label="Journal sidebar width" aria-valuemin="160" aria-valuemax="420" aria-valuenow="220" aria-description="Drag or use the arrow keys to resize. Drag to the left edge to hide. Double-click or press Return for the default width." data-tip="Resize sidebar · Double-click to reset"></div>
+</aside>
+<main><header>
+    <div class="journal-nav" role="group" aria-label="Browse journal">
+        <button id="find" data-tip="Find in this journal" aria-label="Find in this journal" data-shortcut="find">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.3"/><path d="m12.4 12.4 4.1 4.1"/></svg>
+        </button>
+        <button id="bookmarks-open" data-tip="Saved" aria-label="Saved" data-shortcut="bookmarks"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 3.3h9.6v13.4L10 13.5l-4.8 3.2V3.3Z"/></svg></button>
+    </div>
+    <div class="actions" role="group" aria-label="Journal actions">
+        <button type="button" id="insert-menu-button" data-tip="Insert" aria-label="Insert" aria-haspopup="menu" aria-expanded="false" aria-controls="insert-menu" popovertarget="insert-menu">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13"/></svg>
+        </button>
+        <button id="focusMode" data-tip="Zen mode" aria-label="Zen mode" aria-pressed="false" data-shortcut="focus">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4a1 1 0 0 1 1-1h3m6 0h3a1 1 0 0 1 1 1v3m0 6v3a1 1 0 0 1-1 1h-3m-6 0H4a1 1 0 0 1-1-1v-3"/></svg>
+        </button>
+        <button id="reflect" data-tip="Chat" aria-label="Chat" aria-controls="reflection" aria-expanded="false" data-shortcut="reflect">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.5h9A2.5 2.5 0 0 1 17 6v6a2.5 2.5 0 0 1-2.5 2.5H9L4.5 17v-2.7A2.5 2.5 0 0 1 3 12V6a2.5 2.5 0 0 1 2.5-2.5Z"/><path d="M6.7 7.7h6.6M6.7 10.7h4"/></svg>
+        </button>
+    </div>
+    <div id="insert-menu" role="menu" aria-label="Insert" popover="auto">
+        <button id="attach" type="button" role="menuitem" tabindex="-1" aria-label="Insert inline media" data-shortcut="media">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.7" y="3.5" width="14.6" height="13" rx="2"/><circle cx="7" cy="7.7" r="1"/><path d="m3 14 4.3-4 3.1 2.7 2.3-2.3 4 3.8"/></svg>Inline media<kbd aria-hidden="true"></kbd>
+        </button>
+        <button id="insert-table" type="button" role="menuitem" tabindex="-1" aria-label="Insert table" data-shortcut="table">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.8h15M10 3.5v13"/></svg>Table<kbd aria-hidden="true"></kbd>
+        </button>
+        <button id="insert-drawing" type="button" role="menuitem" tabindex="-1" aria-label="Draw" data-shortcut="drawing">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m6.4 9.5 6.6-6.6a2.1 2.1 0 0 1 3 3l-6.6 6.6-4.1 1.1 1.1-4.1Zm5-5 3 3M3 16.5q3-2 6 0t8-1"/></svg>Draw…<kbd aria-hidden="true"></kbd>
+        </button>
+        <button id="insert-reference" type="button" role="menuitem" tabindex="-1" aria-label="Reference an entry" data-shortcut="reference">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H4v14h3m6-14h3v14h-3M8 10h4m-2-2 2 2-2 2"/></svg>Entry reference…<kbd aria-hidden="true"></kbd>
+        </button>
+        <button id="song-add" type="button" role="menuitem" tabindex="-1" aria-label="Add song to entry" data-shortcut="song">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.4 14.3V5.5l8-1.8v8.8M7.4 7.8l8-1.8"/><ellipse cx="5.3" cy="14.8" rx="2.1" ry="1.6"/><ellipse cx="13.3" cy="13" rx="2.1" ry="1.6"/></svg>Song for this entry<kbd aria-hidden="true"></kbd>
+        </button>
+    </div>
+</header>
+<button id="zen-exit" type="button" data-shortcut="focus" data-local-shortcut="Escape">
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h4V3m6 0v4h4m0 6h-4v4m-6 0v-4H3"/></svg>
+    Exit Zen mode <kbd aria-hidden="true">esc</kbd>
+</button>
+<div id="searchBar" hidden><select id="searchScope" data-tip="Search all entries in this journal" aria-label="Search scope" data-shortcut="globalFind"><option value="entry">This entry</option><option value="journal" selected>This journal</option></select><input id="query" type="search" placeholder="Search journal" aria-label="Search journal"><output id="count"></output><button id="prev" data-tip="Previous match" aria-label="Previous match" data-shortcut="prev">↑</button><button id="next" data-tip="Next match" aria-label="Next match" data-shortcut="next">↓</button><button id="closeFind" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close search">×</button></div>
+<div id="searchResults" aria-label="Matches across entries" hidden></div>
+<div id="editor-region">
+    <div id="stream"><div id="entries"></div></div>
+    <div id="minimap-resizer" hidden role="separator" tabindex="0" aria-label="Minimap width" aria-orientation="vertical" aria-controls="minimap" aria-valuemin="45" aria-valuemax="360" aria-valuenow="45" aria-description="Drag or use the left and right arrow keys to resize. Press Return or double-click to reset." data-tip="Resize minimap · Double-click to reset"></div>
+    <div id="minimap" hidden role="scrollbar" aria-label="Journal minimap" aria-orientation="vertical" aria-controls="stream" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <canvas aria-hidden="true"></canvas><div class="minimap-viewport" aria-hidden="true"></div>
+    </div>
+</div>
+<div id="focus-save-error" role="alert" hidden>
+    <span>Couldn’t save your changes. Keep this window open.</span>
+    <button id="retry-save" type="button">Retry</button>
+</div>
+<div id="count-bar">
+    <details id="count-settings">
+        <summary>
+            <span id="count-summary">Word and page counts</span>
+            <span id="typing-speed" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.07 15a8 8 0 1 1 13.86 0" opacity=".55"/><path class="needle" d="M10 11V6"/><circle cx="10" cy="11" r="1" fill="currentColor"/></svg><span id="typing-rate"></span></span>
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 12 4.5-4.5 4.5 4.5"/></svg>
+        </summary>
+        <div class="count-options">
+            <label class="count-scope">Count <select id="count-scope"><option value="entry">This entry</option><option value="journal">Whole journal</option></select></label>
+            <label><input type="checkbox" id="count-words"> Word count</label>
+            <div class="page-estimate">
+                <label><input type="checkbox" id="count-pages"> Estimated page count</label>
+                <button type="button" id="page-count-info" aria-label="How pages are estimated" data-info data-tip="250 words per page, including titles and text. Media is excluded.">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9.5v4M10 6.5v.1"/></svg>
+                </button>
+            </div>
+            <label><input type="checkbox" id="count-wpm"> Live typing speed (WPM)</label>
+        </div>
+    </details>
+    <span id="count-announcement" role="status"></span>
+</div>
+</main>
+<dialog id="photo-gallery" aria-label="Photo gallery">
+    <header><button type="button" id="photo-gallery-back" hidden aria-label="All photos" data-tip="All photos"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button><div aria-live="polite"><strong id="photo-gallery-name"></strong><small id="photo-gallery-count"></small></div>
+        <button type="button" id="photo-gallery-manage">Manage attachments</button>
+        <button type="button" id="photo-gallery-close" aria-label="Close photo gallery" data-tip="Close" aria-keyshortcuts="Escape">×</button></header>
+    <div id="photo-gallery-grid" aria-label="Entry photos" hidden></div>
+    <div class="photo-gallery-stage"><div id="photo-gallery-image"></div><p id="photo-gallery-status" role="status"></p>
+        <button type="button" id="photo-gallery-previous" aria-label="Previous photo" aria-keyshortcuts="ArrowLeft" data-tip="Previous photo"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+        <button type="button" id="photo-gallery-next" aria-label="Next photo" aria-keyshortcuts="ArrowRight" data-tip="Next photo"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+    </div>
+</dialog>
+<dialog id="entry-attachments-dialog" aria-labelledby="entry-attachments-heading">
+    <header>
+        <h2 id="entry-attachments-heading">Photos and files</h2>
+        <button type="button" id="entry-attachments-close" aria-label="Close attachments" data-tip="Close" aria-keyshortcuts="Escape"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </header>
+    <div id="entry-attachment-list"></div>
+    <div id="entry-attachment-preview" hidden></div>
+    <div class="attachment-sources">
+        <button type="button" id="entry-attachments-photos">Link from Photos…</button>
+        <button type="button" id="entry-attachments-files">Copy from files…</button>
+        <button type="button" id="entry-attachments-song"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add song</button>
+    </div>
+    <section id="photo-suggestions" aria-labelledby="photo-suggestion-heading" hidden>
+        <h3 id="photo-suggestion-heading">From this day</h3>
+        <div id="photo-suggestion-tiles"></div>
+    </section>
+    <p class="attachment-note">Linked originals stay in Apple Photos. Copied files are included in journal backups.</p>
+    <p id="entry-attachment-status" role="status"></p>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+    <div class="settings-head">
+        <h2 id="settings-title">Settings</h2>
+        <button id="close-settings" type="button" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close settings"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </div>
+    <div class="settings-search"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 4.5 4.5"/></svg><input id="settings-query" type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off" spellcheck="false"></div>
+    <div id="settings-list">
+        <section><h3>Appearance</h3>
+            <div class="settings-row" data-keywords="color colour theme dark mode light mode automatic macos system">
+                <span id="settings-theme-label">Color theme</span>
+                <div id="settings-theme" role="group" aria-labelledby="settings-theme-label">
+                    <label><input type="radio" name="settings-theme" value="system"><span>System</span></label>
+                    <label><input type="radio" name="settings-theme" value="light"><span>Light</span></label>
+                    <label><input type="radio" name="settings-theme" value="dark"><span>Dark</span></label>
+                </div>
+            </div>
+            <div class="settings-row" data-keywords="zoom font size text size scale magnification larger smaller reset">
+                <span id="settings-zoom-label">Zoom</span>
+                <div id="settings-zoom" role="group" aria-labelledby="settings-zoom-label">
+                    <button type="button" id="zoom-out" data-zoom="out" aria-label="Zoom out" data-tip="Zoom out" data-shortcut="zoom-out">−</button>
+                    <button type="button" id="zoom-reset" data-zoom="reset" aria-label="Zoom 100%. Reset zoom" data-tip="Reset zoom" data-shortcut="zoom-reset">100%</button>
+                    <button type="button" id="zoom-in" data-zoom="in" aria-label="Zoom in" data-tip="Zoom in" data-shortcut="zoom-in">+</button>
+                </div>
+            </div>
+        </section>
+        <section><h3>Editor</h3>
+            <div class="settings-row" data-keywords="keyboard shortcuts keybindings hotkeys customize remap commands"><span>Keyboard shortcuts</span><button id="settings-shortcuts" type="button" data-shortcut="keyboard-shortcuts">Customize…</button></div>
+            <label class="settings-row" data-keywords="indentation first line paragraphs"><span>Indent first line of paragraphs</span><input id="settings-indent" type="checkbox"></label>
+            <label class="settings-row" data-keywords="minimap overview map scroll navigation"><span>Show minimap</span><input id="settings-minimap" type="checkbox"></label>
+            <label class="settings-row" data-keywords="entry entries sidebar journal sort by date chronology chronological ascending descending"><span>Timeline order</span><select id="settings-timeline-order"><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+            <label class="settings-row" data-keywords="word count words status footer"><span>Show word count</span><input id="settings-words" type="checkbox"></label>
+            <label class="settings-row" data-keywords="page count pages status footer"><span>Show estimated page count</span><input id="settings-pages" type="checkbox"></label>
+            <label class="settings-row settings-detail-row" data-keywords="wpm words per minute speed writing status footer"><span>Show live typing speed<small>Based on the last 30 seconds of typing. Five characters count as one word.</small></span><input id="settings-wpm" type="checkbox"></label>
+            <label class="settings-row" data-keywords="scope word page counts entry journal"><span>Count words and pages in</span><select id="settings-count-scope"><option value="entry">This entry</option><option value="journal">Whole journal</option></select></label>
+        </section>
+        <section><h3>Library</h3>
+            <label class="settings-row settings-detail-row" data-keywords="soundtrack music amazon spotify apple song play embedded player"><span>Show song players in entries<small>Viewing an entry with a song connects to its music service. Press Play to listen.</small></span><input type="checkbox" id="settings-entry-players"></label>
+            <label class="settings-row settings-detail-row" data-keywords="photos suggestions same day date pictures images media privacy"><span>Suggest photos from the entry date<small>Show photos taken that day when choosing attachments.</small></span><input type="checkbox" id="settings-photo-suggestions" checked></label>
+            <div class="settings-row" data-keywords="privacy security password protect encryption encrypt vault lock">
+                <span id="settings-protection"></span>
+                <div role="group" aria-labelledby="settings-protection">
+                    <button type="button" id="settings-change-password" data-storage="changePassword" hidden></button>
+                    <button type="button" id="settings-lock"></button>
+                </div>
+            </div>
+            <label class="settings-row settings-detail-row" data-keywords="cli local agents command line automation tools privacy access"><span>Allow local agents<small id="local-agent-status">Agents on this Mac account can read and edit your unlocked journal.</small></span><input type="checkbox" id="local-agent-enabled"></label>
+            <div class="settings-row settings-detail-row" id="touch-id-row" data-keywords="touch id touchid fingerprint biometric biometrics unlock mac security privacy password">
+                <div><span>Unlock with Touch ID</span><small id="touch-id-status" role="status">Checking availability…</small></div>
+                <button type="button" id="touch-id-action" aria-describedby="touch-id-status" hidden></button>
+            </div>
+            <div class="settings-row settings-detail-row" id="automatic-backup-row" data-keywords="automatic backups back up icloud cloud drive offsite encrypted writing session restore recovery laptop">
+                <div><span id="backup-heading">Automatic iCloud backups</span><small id="automatic-backup-status" role="status">Checking backup settings…</small><small id="backup-local" hidden></small><small id="automatic-backup-last" hidden></small><small id="automatic-backup-upload" role="status" hidden></small></div>
+                <div class="backup-actions">
+                    <button type="button" id="automatic-backup-retry" data-auto-backup="retry" hidden>Retry</button>
+                    <button type="button" id="automatic-backup-setup" data-auto-backup="setup" hidden>Set up…</button>
+                    <button type="button" id="automatic-backup-reveal" data-auto-backup="reveal" hidden>Show in Finder</button>
+                    <button type="button" id="backup-all-settings" hidden>All settings</button>
+                    <button type="button" id="automatic-backup-disable" data-auto-backup="disable" hidden>Turn off</button>
+                </div>
+            </div>
+            <div class="settings-row" data-keywords="backup back up export library journals media encrypted disk image"><span>Encrypted backup</span><button type="button" data-storage="backup">Back up…</button></div>
+            <div class="settings-row" data-keywords="restore recover import backup journals library"><span>Restore from backup</span><button type="button" data-storage="restore">Restore…</button></div>
+        </section>
+        <p id="settings-empty" role="status" hidden>No matching settings.</p>
+    </div>
+</dialog>
+<dialog id="shortcut-dialog" aria-labelledby="shortcut-title">
+    <div class="settings-head"><h2 id="shortcut-title">Keyboard shortcuts</h2>
+        <button id="shortcut-close" type="button" data-tip="Close" aria-label="Close keyboard shortcuts" aria-keyshortcuts="Escape">×</button>
+    </div>
+    <div class="settings-search"><input id="shortcut-search" type="search" placeholder="Search actions or shortcuts" aria-label="Search actions or shortcuts" autocomplete="off" spellcheck="false"></div>
+    <p id="shortcut-message" role="status"></p>
+    <div id="shortcut-list"></div>
+    <p id="shortcut-empty" hidden>No matching shortcuts.</p>
+</dialog>
+<dialog id="journal-dialog" aria-modal="true" aria-label="Switch journal">
+    <div id="journal-picker">
+        <div id="journal-choices" role="group" aria-label="Journals"></div>
+        <button id="journal-create" type="button" data-tip="New journal" data-shortcut="newJournal">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>
+            New journal…
+        </button>
+        <button id="journal-manage" type="button">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+            Manage journals…
+        </button>
+    </div>
+    <div id="journal-management" hidden>
+        <div class="journal-management-title">
+            <button id="journal-management-back" type="button" aria-label="Back to journals">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
+            </button>
+            Manage journals
+        </div>
+        <div id="journal-management-list">
+            <div id="journal-visible" role="group" aria-label="Visible journals"></div>
+            <div id="journal-archive" hidden>
+                <button id="journal-archive-toggle" type="button" aria-controls="journal-archived" aria-expanded="false">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
+                    Archived <span id="journal-archive-count"></span>
+                </button>
+                <div id="journal-archived" role="group" aria-label="Archived journals" hidden></div>
+            </div>
+        </div>
+        <div id="journal-actions-menu" role="menu" hidden></div>
+        <template id="journal-rename-template">
+            <form id="journal-rename" class="journal-management-row">
+                <input id="journal-rename-name" aria-label="Journal name" autocomplete="off" aria-describedby="journal-error">
+                <button type="button" id="journal-rename-cancel">Cancel</button>
+                <button type="submit">Save</button>
+            </form>
+        </template>
+        <template id="journal-delete-template">
+            <div id="journal-delete" role="group" aria-labelledby="journal-delete-title" aria-describedby="journal-delete-details">
+                <strong id="journal-delete-title"></strong>
+                <div id="journal-delete-details">This removes all entries and chats, plus media used only in this journal. Backups and linked originals stay intact.</div>
+                <div class="journal-form-actions">
+                    <button id="journal-delete-cancel" type="button">Cancel</button>
+                    <button id="journal-delete-confirm" type="button">Delete permanently</button>
+                </div>
+            </div>
+        </template>
+    </div>
+    <form id="journal-form" hidden>
+        <section id="journal-intro" hidden aria-labelledby="intro-title">
+            <svg class="intro-night" viewBox="0 0 440 146" aria-hidden="true">
+                <defs>
+                    <linearGradient id="intro-sky" x2="0" y2="1">
+                        <stop stop-color="#27272a"/><stop offset="1" stop-color="#09090b"/>
+                    </linearGradient>
+                    <path id="intro-star" d="M0 -10 Q1 -1 10 0 Q1 1 0 10 Q-1 1 -10 0 Q-1 -1 0 -10"/>
+                </defs>
+                <g fill="currentColor" opacity=".45">
+                    <circle cx="67" cy="91" r="1"/><circle cx="129" cy="27" r="1.2"/>
+                    <circle cx="151" cy="112" r=".9"/><circle cx="330" cy="62" r="1"/>
+                    <circle cx="389" cy="42" r=".8"/><circle cx="303" cy="117" r="1"/>
+                    <use href="#intro-star" transform="translate(98 57) scale(.45)"/>
+                    <use href="#intro-star" transform="translate(295 32) scale(.34)"/>
+                    <use href="#intro-star" transform="translate(356 97) scale(.52)"/>
+                </g>
+                <g class="intro-mark" fill="white">
+                    <rect x="175" y="28" width="90" height="90" rx="21" fill="url(#intro-sky)" stroke="#ffffff30"/>
+                    <use href="#intro-star" transform="translate(193 48) scale(.35)"/>
+                    <use href="#intro-star" transform="translate(238 51) scale(.95)"/>
+                    <use href="#intro-star" transform="translate(209 66) scale(.39)"/>
+                    <use href="#intro-star" transform="translate(249 73) scale(.33)"/>
+                    <use href="#intro-star" transform="translate(192 86) scale(.35)"/>
+                    <use href="#intro-star" transform="translate(224 98) scale(.29)"/>
+                </g>
+            </svg>
+            <h1 id="intro-title">Welcome to Virtue</h1>
+            <p>A quiet, private place to write and reflect.</p>
+            <p>Your journal lives on this Mac. You can encrypt it with a password and choose whether to back it up to iCloud.</p>
+            <button type="button" id="journal-start">Get started
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+            </button>
+        </section>
+        <div class="journal-form-title">
+            <h2 id="journal-form-title">New journal</h2>
+            <button type="button" id="journal-dismiss" aria-label="Close">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+            </button>
+        </div>
+        <div id="journal-paths" role="group" aria-label="Choose how to start">
+            <button type="button" id="journal-import">
+                <span class="journal-art" aria-hidden="true">
+                    <svg viewBox="0 0 160 104">
+                        <g transform="rotate(-12 54 53)">
+                            <rect x="26" y="17" width="56" height="72" rx="6" fill="#fff" stroke="#dbdbe3"/>
+                            <path d="M37 49h34M37 56h34M37 63h24M37 75h30" stroke="#eac9a6" stroke-width="3"/>
+                            <rect x="16" y="23" width="30" height="30" rx="7" fill="#ef9126"/>
+                            <path d="m23 46 2-5 12-12 3 3-12 12zM30 46h9" fill="#fff" stroke="#fff" stroke-linejoin="round"/>
+                        </g>
+                        <g transform="rotate(10 102 54)">
+                            <rect x="75" y="15" width="56" height="72" rx="6" fill="#fff" stroke="#dbdbe3"/>
+                            <path d="M86 29h25" stroke="#5187ce" stroke-width="4"/>
+                            <path d="M86 40h34M86 47h34M86 54h27M86 66h34M86 73h19" stroke="#bacfe7" stroke-width="3"/>
+                            <rect x="110" y="49" width="30" height="30" rx="6" fill="#2764b8"/>
+                            <path d="m116 57 4 14 5-13 4 13 4-14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+                        </g>
+                    </svg>
+                </span>
+                <span class="journal-path-title">Import from Pages or Word
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                </span>
+                <span class="journal-path-detail">Choose a document and review the entries before importing.</span>
+            </button>
+            <button type="button" id="journal-blank">
+                <span class="journal-art" aria-hidden="true">
+                    <svg viewBox="0 0 160 104">
+                        <g transform="rotate(-8 72 52)">
+                            <rect x="39" y="12" width="64" height="80" rx="7" fill="#7469ad"/>
+                            <rect x="42" y="82" width="59" height="7" rx="3.5" fill="#f3f1fe"/>
+                            <rect x="39" y="12" width="64" height="73" rx="6" fill="#a9a3de"/>
+                            <path d="M50 12v73" stroke="#847bc5" stroke-width="2"/>
+                            <rect x="60" y="29" width="33" height="17" rx="3" fill="#fff"/>
+                            <path d="M66 35h21M66 40h14" stroke="#c2bedf" stroke-width="2"/>
+                            <path d="M77 86v10l4-3 4 3V86" fill="#675baa"/>
+                        </g>
+                        <g transform="translate(6 -1) rotate(30 112 55)">
+                            <rect x="106" y="20" width="12" height="59" rx="3" fill="#f4b149"/>
+                            <path d="M106 29h12v49h-12z" fill="#ffd687"/>
+                            <path d="M114 29h4v49h-4z" fill="#ed9b36"/>
+                            <path d="M106 78h12l-6 14z" fill="#f6d5ad"/>
+                            <path d="M110 87h4l-2 5z" fill="#44404e"/>
+                            <path d="M106 29h12" stroke="#f9f6ef" stroke-width="4"/>
+                        </g>
+                    </svg>
+                </span>
+                <span class="journal-path-title">Start from scratch
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                </span>
+                <span class="journal-path-detail">Name a blank journal and write your first entry.</span>
+            </button>
+        </div>
+        <div id="journal-naming" hidden>
+            <label for="journal-name">Journal name</label>
+            <input id="journal-name" autocomplete="off" aria-describedby="journal-error">
+        </div>
+        <div id="journal-privacy" hidden>
+            <label>
+                <input type="checkbox" id="journal-encrypt" checked>
+                <span>Encrypt journals on this Mac
+                    <small id="journal-encrypt-detail"></small>
+                </span>
+            </label>
+            <label id="journal-touch-id-row" hidden>
+                <input type="checkbox" id="journal-touch-id" disabled>
+                <span>Unlock with Touch ID
+                    <small>Use your fingerprint on this Mac. You’ll still need your library password for recovery.</small>
+                </span>
+            </label>
+            <label>
+                <input type="checkbox" id="journal-backup">
+                <span>Back up automatically to iCloud Drive
+                    <small id="journal-backup-detail"></small>
+                </span>
+            </label>
+        </div>
+        <div id="journal-actions" class="journal-form-actions" hidden>
+            <button id="journal-back" type="button">Back</button>
+            <button id="journal-continue" type="submit">Create journal</button>
+        </div>
+    </form>
+    <p id="journal-error" role="alert" hidden></p>
+</dialog>
+<div id="formatBar" role="group" aria-label="Selected text actions" hidden>
+    <button id="formatBold" data-tip="Bold" aria-label="Bold" aria-pressed="false" data-shortcut="bold"><b>B</b></button>
+    <button id="formatItalic" data-tip="Italic" aria-label="Italic" aria-pressed="false" data-shortcut="italic"><i>I</i></button>
+    <button id="formatLink" data-tip="Add or edit link" aria-label="Add or edit link" data-shortcut="link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7L12 6m2 5a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7L12 18"/></svg></button>
+    <button id="formatQuote" data-tip="Block quote" aria-label="Block quote" aria-pressed="false" data-shortcut="quote">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 4.2C5.1 5.8 3.1 8.4 3.1 11.6c0 2.3 1.1 3.6 2.9 3.6a2.5 2.5 0 0 0 0-5c-.3 0-.5 0-.8.1.5-1.9 1.8-3.6 4-5L8.5 4.2Zm8.1 0c-3.4 1.6-5.4 4.2-5.4 7.4 0 2.3 1.1 3.6 2.9 3.6a2.5 2.5 0 0 0 0-5c-.3 0-.5 0-.8.1.5-1.9 1.8-3.6 4-5l-.7-1.1Z"/></svg>
+    </button>
+    <button id="formatTime" data-tip="Show writing times" aria-label="Show writing times" data-shortcut="writingTimes">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 5.7v4.5l3 1.8"/></svg>
+    </button>
+    <button id="formatBookmarkPassage" data-tip="Highlight selection" aria-label="Highlight selection" aria-pressed="false" data-shortcut="bookmark"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 3.3h9.6v13.4L10 13.5l-4.8 3.2V3.3Z"/></svg></button>
+    <button id="formatShowSaved" data-tip="Show in Saved" aria-label="Show in Saved" hidden>Saved</button>
+    <button id="formatRevisit" data-tip="Revisit selection" aria-label="Revisit selection" data-shortcut="revisit"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9a6.6 6.6 0 1 1 1.8 5M3 4.5V9h4.5M10 6.3v4l2.6 1.6"/></svg></button>
+    <button id="formatReference" data-tip="Copy passage link" aria-label="Copy passage link" data-shortcut="copy-reference">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H4v14h3m6-14h3v14h-3M8 10h4m-2-2 2 2-2 2"/></svg>
+    </button>
+    <button id="formatChat" data-tip="Add selection to chat" aria-label="Add selection to chat" data-shortcut="reflect">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-5a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v8Z"/><path d="M8 11h7m-3.5-3.5v7"/></svg>
+    </button>
+</div>
+<div id="writing-times" popover="manual" role="dialog" aria-labelledby="writing-time-label">
+    <div aria-live="polite">
+        <span id="writing-time-label"></span>
+        <strong id="writing-time-details"></strong>
+        <small id="writing-time-note" hidden></small>
+        <form id="import-year" hidden>
+            <input id="import-year-value" aria-label="Entry year" placeholder="Year" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required>
+            <button type="submit">Set year</button>
+            <button type="button" id="choose-import-date">Full date…</button>
+        </form>
+        <form id="import-date" hidden>
+            <input id="import-date-value" type="date" aria-label="Entry date" min="0001-01-01" max="9999-12-31" required>
+            <button type="submit">Set date</button>
+        </form>
+    </div>
+    <button id="close-writing-times" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close writing time">×</button>
+</div>
+<div id="bookmark-status" role="status"></div>
+<dialog id="bookmark-dialog" aria-labelledby="bookmark-title">
+    <header><h2 id="bookmark-title">Saved</h2><button id="bookmark-close" aria-label="Close Saved" data-tip="Close" aria-keyshortcuts="Escape">×</button></header>
+    <div id="bookmark-browser">
+        <div class="bookmark-filters">
+            <input type="search" id="bookmark-query" placeholder="Search saved passages…" aria-label="Search saved passages">
+            <select id="bookmark-scope" aria-label="Saved journal scope"><option value="current">This journal</option><option value="all">All journals</option></select>
+        </div>
+        <div class="saved-types" role="group" aria-label="Filter saved passages">
+            <button type="button" data-saved-kind="all" aria-pressed="true">All</button>
+            <button type="button" data-saved-kind="highlight" aria-pressed="false">Highlights</button>
+            <button type="button" data-saved-kind="open" aria-pressed="false">Open revisits</button>
+            <button type="button" data-saved-kind="resolved" aria-pressed="false">Resolved</button>
+        </div>
+        <div id="bookmark-list"></div><p id="bookmark-empty" hidden></p>
+    </div>
+    <form id="revisit-form" hidden>
+        <blockquote id="revisit-excerpt"></blockquote>
+        <label for="revisit-question">Question <span>(optional)</span></label>
+        <input id="revisit-question" maxlength="500" autocomplete="off">
+        <button type="submit">Save revisit</button>
+    </form>
+    <p id="bookmark-message" role="status" hidden></p>
+</dialog>
+<dialog id="linkDialog" aria-labelledby="linkHeading">
+    <form id="linkForm" novalidate>
+        <h2 id="linkHeading">Add link</h2>
+        <label for="linkUrl">URL</label>
+        <input id="linkUrl" type="url" placeholder="https://…" autocomplete="off" spellcheck="false" aria-describedby="linkError">
+        <small id="linkError" role="alert"></small>
+        <div class="link-actions">
+            <button type="button" id="openLink">Open ↗</button><button type="button" id="removeLink">Remove</button>
+            <span></span><button type="button" id="cancelLink" data-tip="Cancel" aria-keyshortcuts="Escape">Cancel</button><button type="submit" id="applyLink" data-tip="Apply link" aria-keyshortcuts="Enter">Apply</button>
+        </div>
+    </form>
+</dialog>
+<dialog id="delete-entry-dialog" aria-labelledby="delete-entry-heading" aria-describedby="delete-entry-target delete-entry-details">
+    <h2 id="delete-entry-heading">Delete entry?</h2>
+    <div id="delete-entry-target"></div>
+    <p id="delete-entry-details"></p>
+    <div class="journal-form-actions">
+        <button id="delete-entry-cancel" autofocus>Cancel</button>
+        <button id="delete-entry-confirm">Delete entry</button>
+    </div>
+</dialog>
+<dialog id="commandDialog" aria-label="Command palette">
+    <div class="palette-input">
+        <span class="palette-symbol" aria-hidden="true">⌘</span>
+        <input id="commandQuery" type="text" role="combobox" aria-label="Find a command or entry" aria-autocomplete="list" aria-controls="commandResults" aria-expanded="true" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="dismissPalette" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close command palette">esc</button>
+    </div>
+    <div id="commandResults" role="listbox" aria-label="Results"></div>
+    <div class="palette-hint"><kbd>↑ ↓</kbd> Navigate <kbd>↵</kbd> <span id="palette-action">Open</span></div>
+</dialog>
+<script src="drawing.js"></script>
+<script src="app.js"></script>
+<script src="entry-deletion.js"></script>
+<script src="embedded-blocks.js"></script>
+<script src="drawing-insert.js"></script>
+<script src="music-embed.js"></script><script src="songs.js"></script><script src="formatting.js"></script><script src="recovered-items.js"></script><script src="commands.js"></script><script src="insert-menu.js"></script><script src="chat-sources.js"></script><script src="chat-edits.js"></script><script src="chat-format.js"></script><script src="chat-formatting-review.js"></script><script src="chat-context-picker.js"></script><script src="chat-runtime.js"></script><script src="chat-tool-memory.js"></script><script src="reflection.js"></script><script src="chat-history.js"></script><script src="agent-tools.js"></script><script src="format-ui.js"></script><script src="tooltips.js"></script>
+<script src="bullets.js"></script>
+<script src="tables.js"></script>
+<script src="charts.js"></script>
+<script src="counts.js"></script><script src="quotes.js"></script><script src="import-dates.js"></script><script src="journals.js"></script><script src="journal-management.js"></script><script src="focus.js"></script><script src="bookmarks.js"></script><script src="writing-times.js"></script><script src="attachments.js"></script><script src="photo-gallery.js"></script><script src="minimap.js"></script><script src="reference-picker.js"></script>
+<script src="references.js"></script>
+<script src="list-passages.js"></script>
+<script src="chat-links.js"></script>
+</body></html>

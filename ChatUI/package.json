@@ -1,0 +1,16 @@
+{
+  "name": "virtue-chat-ui",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild grep-worker.js --bundle --minify --target=safari17 --outfile=node_modules/.virtue-grep-worker.txt && esbuild chat.jsx --bundle --minify --legal-comments=eof --target=safari17 --outfile=../Web/chat-runtime.js"
+  },
+  "devDependencies": {
+    "@assistant-ui/core": "0.3.38",
+    "@assistant-ui/react": "0.15.38",
+    "esbuild": "0.28.2",
+    "re2js": "2.12.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

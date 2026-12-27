@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Virtue</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2=".12" y2="1">
+      <stop stop-color="#191919"/>
+      <stop offset=".46" stop-color="#101010"/>
+      <stop offset="1" stop-color="#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#3b3b3b"/>
+      <stop offset=".24" stop-color="#202020"/>
+      <stop offset=".8" stop-color="#141414"/>
+      <stop offset="1" stop-color="#040404"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#f4f4f4"/>
+      <stop offset=".5" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e8e8e8"/>
+    </linearGradient>
+    <path id="beacon" d="M0 -100 L18 -19 L100 0 L18 19 L0 100 L-18 19 L-100 0 L-18 -19 Z"/>
+    <path id="star" d="M0 -100 L24 -24 L100 0 L24 24 L0 100 L-24 24 L-100 0 L-24 -24 Z"/>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="189" fill="url(#rim)"/>
+  <rect x="103" y="104" width="818" height="816" rx="186" fill="url(#sky)"/>
+  <g fill="url(#light)">
+    <use xlink:href="#star" transform="translate(270 284) scale(.27 .26)"/>
+    <use xlink:href="#beacon" transform="translate(676 308) scale(.79 .77)"/>
+    <use xlink:href="#star" transform="translate(410 445) scale(.28 .27)"/>
+    <use xlink:href="#star" transform="translate(785 513) scale(.26 .25)"/>
+    <use xlink:href="#star" transform="translate(258 632) scale(.28 .25)"/>
+    <use xlink:href="#star" transform="translate(551 725) scale(.23 .22)"/>
+  </g>
+</svg>
