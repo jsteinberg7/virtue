@@ -55,8 +55,10 @@ assert(await waitForCover(header()) && !far.querySelector('canvas'),'The visible
 far.scrollIntoView({block:'center'});
 assert(await waitForCover(far) && !outbound.length,'Scrolling to an older recording displays its saved artwork offline');
 header().scrollIntoView({block:'center'});
+select('album');
 setJournalFocus(true,false);
-assert(!header().getClientRects().length,'Zen hides the attachment preview while keeping the entry text');
+assert(photos.getClientRects().length && manage().getClientRects().length && play().getClientRects().length &&
+    !outbound.length,'Zen keeps attached photos and song controls visible without loading a provider');
 setJournalFocus(false,false);
 
 for (const mode of ['light','dark']) {
@@ -99,6 +101,17 @@ const player=article.querySelector('.entry-header-player iframe');
 assert(player?.referrerPolicy==='no-referrer' && player.allow.includes("autoplay 'none'") &&
     outbound.length===1 && outbound[0]==='https://music.amazon.com/embed/B000000002/',
     'The separate keyboard playback action loads only the chosen provider inside the current entry');
+const headerIcon=()=>play().querySelector('.song-action svg');
+assert(headerIcon()?.isEqualNode(musicIcon('chevronUp')) && play().getAttribute('aria-expanded')==='true' &&
+    play().getAttribute('aria-label').startsWith('Collapse player'),'An expanded player offers a labeled up chevron');
+play().click();
+assert(!player.isConnected && headerIcon()?.isEqualNode(musicIcon('play')) && play().getAttribute('aria-expanded')==='false',
+    'Collapsing the player restores the compact play button');
+setJournalFocus(true,false);
+play().click();
+assert(journalIsFocused() && article.querySelector('.entry-header-player iframe')?.getClientRects().length &&
+    outbound.length===2 && outbound[1]===outbound[0],'Playing an attached song in Zen reveals the selected player');
+setJournalFocus(false,false);
 loadJournal({...catalog,currentId:'other'},[sample('album',[{...local}])]);
 assert(!document.querySelector('iframe,audio') && !section('album').textContent.includes(songs[3].title) &&
     !virtueTest.messages.some(m=>m.op==='songPlayback'),'Changing journals tears down the preview and clears the previous selection');

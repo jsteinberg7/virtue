@@ -59,14 +59,23 @@ song-cover canvas { width:100%; height:100%; display:block; }
 .song-cover-stack song-cover:nth-child(2) { z-index:1; }
 .song-cover-stack song-cover + song-cover { margin-inline-start:-18px; }
 .entry-soundtrack .song-cover-stack svg { width:15px; height:15px; }
-.entry-soundtrack .entry-track { position:relative; flex:none; }
+/* Keep playback feedback inside the header without shifting the play button sideways. */
+.entry-soundtrack:where(:has(> .entry-track)) {
+    display:inline-grid; grid-template-columns:minmax(0,1fr) auto auto; gap:0;
+}
+.entry-soundtrack .entry-track { display:contents; }
+.entry-soundtrack .song-playback-status:empty { display:none; }
+.entry-soundtrack .apple-preview-credit:not([hidden]),.entry-soundtrack .song-playback-status:not(:empty) {
+    grid-column:1 / -1; contain:inline-size; padding:2px 7px 6px; font:400 10px/14px -apple-system,system-ui,sans-serif;
+    white-space:normal; overflow-wrap:anywhere;
+}
 .entry-soundtrack .song-open,.entry-soundtrack .local-play {
     width:28px; height:28px; padding:0; margin:1px 2px 1px 0; display:grid; place-items:center;
     background:transparent; border-radius:5px; box-shadow:none; color:var(--ink);
 }
 .entry-soundtrack .song-action { margin:0; width:auto; height:auto; padding:0; border-radius:0; background:transparent; box-shadow:none; }
 .entry-soundtrack .song-open[aria-expanded="true"] { background:var(--selected); }
-.entry-soundtrack .song-playback-status:not(:empty),.entry-soundtrack .local-audio-error {
+.entry-soundtrack .local-audio-error {
     position:absolute; top:100%; right:0; z-index:2; width:max-content; max-width:min(260px,60vw);
     padding:6px 9px; border-radius:5px; color:var(--ink); background:var(--panel); border:1px solid var(--line);
 }
@@ -101,7 +110,6 @@ song-cover canvas { width:100%; height:100%; display:block; }
 .inline-soundtrack { width:100%; }
 .inline-soundtrack .local-soundtrack { padding-right:30px; }
 .inline-soundtrack .remove:focus-visible { opacity:1; }
-.focus-mode .entry-soundtrack,.focus-mode .entry-header-player { display:none; }
 #song-file { margin:0 16px 14px; padding:5px 6px; font-size:12px; color:var(--muted); border-radius:4px; }
 #song-file:hover { color:var(--ink); background:var(--hover); }
 .audio-attachment { padding:10px; background:var(--raised); border:1px solid var(--line); border-radius:6px; }
@@ -158,5 +166,4 @@ song-cover canvas { width:100%; height:100%; display:block; }
 #song-submit { margin-left:auto; background:var(--purple); color:white; }
 .apple-preview-credit:not([hidden]) { display:block; padding:1px 10px 6px; font-size:11px; color:var(--muted); }
 .apple-preview-credit a { color:var(--accent); }
-.entry-soundtrack .apple-preview-credit:not([hidden]) { position:absolute; top:100%; right:0; z-index:2; width:max-content; max-width:min(270px,65vw); padding:4px 7px; background:var(--panel); border:1px solid var(--line); border-radius:4px; }
 .result-audition { display:block; }

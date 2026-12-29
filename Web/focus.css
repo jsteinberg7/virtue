@@ -1,6 +1,11 @@
 .focus-mode > aside, .focus-mode main > header, .focus-mode #reflection,
 .focus-mode #count-bar, .focus-mode #formatBar, .focus-mode article:not(.current-entry),
-.focus-mode .current-entry > time { display:none; }
+.focus-mode .current-entry > time,
+.focus-mode .entry-attachments:not([data-has-attachments]),
+.focus-mode .entry-music-header:not(.entry-soundtrack),
+.focus-mode .song-player-preference { display:none; }
+.focus-mode .entry-attachments,
+.focus-mode .entry-attachments:not([data-has-attachments]) + .entry-soundtrack { margin-inline-start:0; }
 .focus-mode #entries {
     width:100%; max-width:760px; margin-inline:auto;
     padding:clamp(42px,12vh,118px) clamp(24px,6vw,56px) 32vh;

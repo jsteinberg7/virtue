@@ -127,31 +127,8 @@ function renderReference(entry,block) {
             <span class="reference-preview"></span>
         </button>
         <button class="reference-remove" type="button" data-tip="Remove reference" aria-label="Remove reference">×</button>`;
-    card.querySelector('.reference-remove').onclick = ()=>removeReference(entry,block,card);
+    card.querySelector('.reference-remove').onclick = ()=>removeEmbeddedBlock(entry,block,card);
     return card;
-}
-
-function removeReference(entry,block,card) {
-    const slot = entry.blocks.indexOf(block);
-    if (slot<0 || !card.isConnected) return;
-    const marker = document.createComment('');
-    function remove() {
-        const index = entry.blocks.indexOf(block);
-        if (index<0) return;
-        const host = referenceCard(entry.id,block.id);
-        if (!host) return;
-        host.replaceWith(marker);
-        entry.blocks.splice(index,1);
-        save();
-    }
-    function undo() {
-        if (!marker.isConnected) return;
-        entry.blocks.splice(slot,0,block);
-        marker.replaceWith(renderReference(entry,block));
-        save();
-    }
-    if (!performUndoableEdit(undo,remove,()=>marker.remove())) remove();
-    flushJournalSave();
 }
 
 function referenceCard(entryId,blockId) {

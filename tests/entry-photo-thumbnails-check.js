@@ -86,8 +86,18 @@ group.click();
 el('photo-gallery-manage').click();
 assert(el('entry-attachments-dialog').open && el('entry-attachment-list').children.length===5,'The gallery gives access to every attachment without expanding the entry');
 el('entry-attachments-dialog').close(); await frames(2);
+select('many');
 setJournalFocus(true,false);
-assert(!group.getClientRects().length,'Zen omits the title preview');
+assert(group.querySelector('.attachment-thumb').getClientRects().length &&
+    !section('many').querySelector('.entry-songs').getClientRects().length,
+    'Zen keeps the photo stack and hides the empty song button');
+group.click();
+assert(viewer.open && !grid.hidden && grid.children.length===5,'The Zen photo stack opens the gallery');
+key('Escape');
+assert(!viewer.open && journalIsFocused() && document.activeElement===group,'Closing the gallery keeps Zen active');
+select('filler0');
+assert(chip('filler0').closest('article').getClientRects().length && !chip('filler0').getClientRects().length &&
+    !section('filler0').querySelector('.entry-songs').getClientRects().length,'Zen hides both add buttons on an empty header');
 setJournalFocus(false,false);
 chip('far').scrollIntoView({block:'center'});
 assert(await waitFor(()=>jobs().some(m=>m.entryId==='far')),'Scrolling reveals the next thumbnail on demand');

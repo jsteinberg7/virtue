@@ -79,25 +79,43 @@ await virtueTest.mouse('down',x,y); await virtueTest.mouse('up',x,y);
 assert(messages().length===count+1 && last().url===first.url && last().mode==='preview' && last().action==='play' &&
     destinations.length===framesBefore,'One native click on a previously saved Apple link requests a stream without a subscriber account or a web player');
 const sample=last();
-songPlaybackResult(sample.id,'previewPlaying','');
 const credit=card('a').querySelector('.apple-preview-credit');
-assert(button('a').getAttribute('aria-label').startsWith('Pause preview of') && !credit.hidden &&
+const creditVisible=()=>!!credit.getClientRects().length;
+assert(!creditVisible(),'Starting a sample leaves the entry clear until playback begins');
+songPlaybackResult(sample.id,'previewPlaying','');
+assert(button('a').getAttribute('aria-label').startsWith('Pause preview of') && creditVisible() &&
     credit.textContent.includes('courtesy of iTunes') && credit.querySelector('a').href===first.url,'The playing sample is identified with attribution and a direct Apple Music track link');
+const bounds=credit.getBoundingClientRect(), header=credit.closest('.entry-soundtrack').getBoundingClientRect();
+assert(bounds.width>0 && bounds.height>0 && bounds.bottom<=header.bottom && bounds.left>=header.left &&
+    bounds.right<=header.right && header.bottom<=section('day').querySelector('h1').getBoundingClientRect().top+1,
+    'The active preview credit leaves the entry title unobstructed');
 button('a').click();
 assert(last().action==='pause' && last().mode==='preview','Pausing a sample stays in preview mode');
 songPlaybackResult(last().id,'previewPaused','');
+assert(!creditVisible(),'Pausing removes the preview credit from the entry');
+button('a').click();
+songPlaybackResult(last().id,'previewPlaying','');
+assert(creditVisible(),'Resuming restores the preview credit');
+songPlaybackResult(last().id,'ended','');
+assert(!creditVisible(),'A finished preview leaves no attribution popup behind');
+button('a').click();
+songPlaybackResult(last().id,'previewPlaying','');
+assert(creditVisible(),'Replaying a finished preview restores its credit');
 const text=section('day').querySelector('.prose'); text.focus(); getSelection().collapse(text.firstChild,0);
 const clipboard=new DataTransfer(); clipboard.setData('text/plain','https://music.apple.com/us/song/new-track/789?tracking=removed');
 text.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clipboard,bubbles:true,cancelable:true}));
 const pasted=entry.blocks.find(b=>b.type==='song' && b.url.includes('new-track'));
 button(pasted.id).click();
+assert(!card('a').querySelector('.apple-preview-credit').getClientRects().length,
+    'Switching to an inline track clears the stopped header preview credit');
 assert(last().mode==='preview' && last().url==='https://music.apple.com/us/song/789' && messages().at(-2).action==='stop' &&
     destinations.length===framesBefore,'Pasted inline links play with the first click before their optional metadata is available');
 songPlaybackResult(sample.id,'previewPlaying','');
 assert(button(pasted.id).getAttribute('aria-busy')==='true','A late response cannot replace the newer playback request');
 songPlaybackResult(last().id,'error','Apple Music has no preview for this recording.');
 assert(card(pasted.id).querySelector('.song-playback-status').textContent.includes('no preview') &&
-    !card(pasted.id).querySelector('iframe'),'An unavailable sample explains the failure and leaves the browser closed');
+    !card(pasted.id).querySelector('.apple-preview-credit').getClientRects().length &&
+    !card(pasted.id).querySelector('iframe'),'An unavailable sample explains the failure without leaving a preview credit or opening the browser');
 const short={id:'short-apple',type:'song',url:'https://apple.co/FixtureSong?share=omit'};
 entry.blocks.push(short); refresh(entry);
 button(short.id).click();

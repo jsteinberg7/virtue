@@ -120,6 +120,7 @@ struct BackupUploadProbe {
     private var pending: Request?
     private var checkedAt: TimeInterval?
     private(set) var status = BackupUploadStatus.unknown
+    private(set) var confirmingFailure = false
     private(set) var unresolvedFailure = false
     private(set) var problem: BackupProblem?
     var checking: Bool { pending != nil }
@@ -146,6 +147,15 @@ struct BackupUploadProbe {
     mutating func finish(_ job: Request, result: BackupUploadStatus, problem: BackupProblem? = nil) -> Bool {
         guard pending == job else { return false }
         pending = nil
+        // A newly written file can briefly report a generic upload error.
+        // Require a second reading for this archive. Surface actionable errors immediately.
+        if result == .failed, problem?.action == .reveal, !confirmingFailure, !unresolvedFailure {
+            confirmingFailure = true
+            status = .unknown
+            self.problem = nil
+            return true
+        }
+        confirmingFailure = false
         status = result
         self.problem = result == .failed ? problem : nil
         if result == .failed { unresolvedFailure = true }

@@ -37,6 +37,7 @@ function sliceParagraph(source, runs, start, end, quote) {
     if (source.table) block.table = source.table;
     copyWritingTimes(source,block,start);
     if (quote) block.quote = true;
+    if (quote && source.ideaId && block.text && !start) block.ideaId = source.ideaId;
     return block;
 }
 

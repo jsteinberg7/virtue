@@ -16,10 +16,11 @@ focusField();
 await type('a');
 assert(speed.hidden && !el('count-wpm').checked && !speedTimer,'A saved opt-out disables typing measurement');
 openSettings();
-assert(!el('settings-wpm').checked,'Editor settings reflect the saved opt-out');
+el('settings-nav').querySelector('[data-category=writing]').click();
+assert(el('settings-wpm').getClientRects().length && !el('settings-wpm').checked,'Writing settings reflect the saved opt-out');
 el('settings-wpm').click();
 assert(el('count-wpm').checked && speed.textContent==='0 WPM' && !speed.hidden,
-    'Editor settings enable the live counter in the footer');
+    'Writing settings enable the live counter in the footer');
 const prefs = virtueTest.messages.filter(m=>m.op==='countPreferences').at(-1).preferences;
 assert(prefs.wpm && prefs.words && !prefs.pages && prefs.scope==='entry','Only count preferences are sent to native settings');
 el('settings').close();

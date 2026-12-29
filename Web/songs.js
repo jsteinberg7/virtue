@@ -41,6 +41,7 @@ function songLabel(song) {
 
 const musicPaths = {
     play: 'M7 4.5 17 10 7 15.5Z',
+    chevronUp: 'M5 12.5 10 7.5 15 12.5',
     pause: 'M7 5v10m6-10v10',
     note: 'M8 13.5V5l8-2v8.5M8 8l8-2M8 13.5c0 1.3-1.3 2.5-3 2.5s-2.5-.7-2.5-1.6c0-1.3 1.3-2.4 3-2.4 1.4 0 2.5.5 2.5 1.5Zm8-2c0 1.3-1.3 2.5-3 2.5s-2.5-.7-2.5-1.6c0-1.3 1.3-2.4 3-2.4 1.4 0 2.5.5 2.5 1.5Z',
     player:'M2.5 4.5h15v11h-15zM8.5 7.5l4 2.5-4 2.5z',
@@ -383,17 +384,22 @@ function scheduleEntryPlayer() {
         control?.loadEntryPlayer?.();
     },240);
 }
+function updatePlayerToggle({button, slot, label}, expanded) {
+    const header = slot.classList.contains('entry-header-player');
+    button.setAttribute('aria-expanded',String(expanded));
+    describeMusicButton(button,expanded ? (header ? 'Collapse player' : 'Close player') : label);
+    if (header) button.querySelector('.song-action').replaceChildren(musicIcon(expanded ? 'chevronUp' : 'play'));
+    if (button.classList.contains('track-preview')) button.textContent = expanded ? 'Close preview' : 'Preview';
+}
 function closeSongPlayer() {
     if (!openSongPlayer) return;
-    const {button, slot, label, owner} = openSongPlayer;
+    const {slot, owner} = openSongPlayer;
+    updatePlayerToggle(openSongPlayer,false);
     openSongPlayer = null;
     slot.replaceChildren();
     owner.removeAttribute('data-player-open');
     owner.removeAttribute('data-entry-player');
     if (slot.classList.contains('entry-header-player')) slot.remove();
-    button.setAttribute('aria-expanded','false');
-    describeMusicButton(button,label);
-    if (button.classList.contains('track-preview')) button.textContent = 'Preview';
 }
 function showPlayerLabel(embed, title) {
     const type = embed.service === 'Amazon Music' || embed.trackURL ? ' preview' : ' player';
@@ -442,9 +448,7 @@ function attachPlayer(button, slot, embed, title) {
             };
             slot.append(preference);
         }
-        button.setAttribute('aria-expanded','true');
-        describeMusicButton(button,'Close player');
-        if (button.classList.contains('track-preview')) button.textContent = 'Close preview';
+        updatePlayerToggle(openSongPlayer,true);
     }
     button.onclick = () => show(false);
     button.loadEntryPlayer = () => { if (!openSongPlayer) show(true); };
@@ -481,7 +485,7 @@ function renderSong(entry, block, attached = false, soundtrack = false, audition
         const playback = servicePlayback?.url === card.dataset.trackUrl ? servicePlayback : null;
         const pending = playback?.state === 'pending', playing = playback?.state === 'playing';
         const sample = playback ? playback.mode==='preview' : card.dataset.previewOnly==='true';
-        credit.hidden = !(playback && sample);
+        credit.hidden = !(playing && sample);
         if (!credit.hidden) credit.querySelector('a').href=embed.trackURL || card.dataset.trackUrl;
         action.replaceChildren(pending ? '…' : musicIcon(playing ? 'pause' : 'play'));
         main.setAttribute('aria-busy',String(pending));

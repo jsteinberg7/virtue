@@ -9,8 +9,8 @@
 <key>MDItemKeywords</key><string>journal, write, reflect, journaling, writing, diary</string>
 <key>MDItemDescription</key><string>A private journal to write in and reflect on.</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.18.34</string>
-<key>CFBundleVersion</key><string>71</string>
+<key>CFBundleShortVersionString</key><string>0.18.40</string>
+<key>CFBundleVersion</key><string>77</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPhotoLibraryUsageDescription</key><string>Virtue uses Photos to link the items you choose and open them later. The originals stay in your Photos library.</string>

@@ -6,8 +6,26 @@ let editorZoomScale = 1;
 const nativeSettings = {touchID:null, automaticBackups:null, localAgent:null};
 const backupNotice = el('backup-notice');
 const backupDateFormat = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
-let uploadTimer;
-let unresolvedUpload = false;
+let uploadTimer, uploadDeadline;
+let monitorUpload = false;
+
+function cancelUploadCheck() {
+    clearTimeout(uploadTimer);
+    uploadDeadline = undefined;
+}
+
+function scheduleUploadCheck(delay) {
+    // Repeated autosave notifications must not push the first recheck back.
+    const deadline = performance.now() + delay;
+    if (uploadDeadline <= deadline) return;
+    cancelUploadCheck();
+    uploadDeadline = deadline;
+    uploadTimer = setTimeout(() => {
+        uploadDeadline = undefined;
+        if (!document.hidden && (settingsDialog.open || monitorUpload)) post({op:'autoBackup',action:'status'});
+    }, delay);
+}
+
 const backupUploadLabels = {
     unknown:'iCloud hasn’t confirmed this archive yet.',
     waiting:'Waiting for iCloud Drive to upload.',
@@ -16,7 +34,7 @@ const backupUploadLabels = {
     failed:'iCloud couldn’t upload this archive. Check iCloud Drive in Finder.'
 };
 
-function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer, upload, usesLibraryPassword, uploadWarning, checkingUpload, uploadError, recoveryAction}) {
+function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer, upload, usesLibraryPassword, uploadWarning, checkingUpload, confirmingUpload, uploadError, recoveryAction}) {
     nativeSettings.automaticBackups = enabled;
     nativeSettings.backupStatus = !enabled ? 'off' : running ? 'running' : error ? 'failed' :
         uploadWarning || uploadError ? 'upload issue' : upload || 'unknown';
@@ -27,8 +45,9 @@ function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer
     setup.hidden = enabled && !error && !repair;
     setup.disabled = setup.hidden || running;
     setup.textContent = enabled ? 'Repair setup…' : 'Set up…';
-    const wasUnresolved = unresolvedUpload;
-    unresolvedUpload = Boolean(enabled && lastSaved && (upload === 'failed' || uploadWarning || uploadError));
+    const wasMonitoring = monitorUpload;
+    const unresolvedUpload = Boolean(enabled && lastSaved && (upload === 'failed' || uploadWarning || uploadError));
+    monitorUpload = unresolvedUpload || Boolean(enabled && lastSaved && confirmingUpload);
     const missing = !error && unresolvedUpload && recoveryAction==='retry';
     reveal.hidden = !enabled || !lastSaved || !unresolvedUpload || repair || Boolean(error) ||
         (recoveryAction ? recoveryAction!=='reveal' : upload!=='failed');
@@ -45,7 +64,7 @@ function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer
     else if (unresolvedUpload && !running) detail = uploadError || backupUploadLabels[upload] || backupUploadLabels.unknown;
     else if (!enabled) detail = 'Off. Save an encrypted copy after each writing session.';
     else if (running) detail = 'Creating an encrypted archive…';
-    else if (pending) detail = 'Changes are waiting for the next backup.';
+    else if (pending) detail = upload === 'uploaded' ? 'Newer changes are waiting for the next backup.' : 'Changes are waiting for the next backup.';
     else if (usesLibraryPassword) detail = 'On. Restore backups with your library password.';
     else detail = 'On. New writing is backed up after each session.';
     const status = el('automatic-backup-status');
@@ -57,14 +76,14 @@ function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer
 
     const uploadStatus = el('automatic-backup-upload');
     uploadStatus.hidden = last.hidden || !enabled || (!error && unresolvedUpload && Boolean(uploadError));
-    uploadStatus.textContent = uploadStatus.hidden ? '' : backupUploadLabels[upload] || backupUploadLabels.unknown;
-    clearTimeout(uploadTimer);
-    if ((settingsDialog.open || unresolvedUpload) && !document.hidden && enabled && !last.hidden && !running && upload !== 'uploaded') {
-        uploadTimer = setTimeout(() => {
-            if ((settingsDialog.open || unresolvedUpload) && !document.hidden) post({op:'autoBackup',action:'status'});
-        // Recheck a new warning just beyond the native five-second throttle.
-        }, unresolvedUpload && !wasUnresolved ? 6000 : 30000);
-    }
+    uploadStatus.textContent = uploadStatus.hidden ? '' :
+        confirmingUpload ? 'Checking iCloud sync…' :
+        pending && upload === 'uploaded' ? 'Last backup synced to iCloud.' :
+        backupUploadLabels[upload] || backupUploadLabels.unknown;
+    if ((settingsDialog.open || monitorUpload) && !document.hidden && enabled && !last.hidden && !running && upload !== 'uploaded') {
+        // Recheck a first failure just beyond the native five-second throttle.
+        scheduleUploadCheck(confirmingUpload || (monitorUpload && !wasMonitoring) ? 6000 : 30000);
+    } else cancelUploadCheck();
     const showProblem = Boolean(error || unresolvedUpload);
     row.classList.toggle('backup-problem',showProblem);
     const heading=el('backup-heading'), local=el('backup-local');
@@ -107,6 +126,7 @@ function setAutoBackupStatus({enabled, pending, running, lastSaved, error, offer
         showSetting('iCloud');
         settingsDialog.classList.add('backup-detail');
         el('settings-title').textContent = 'iCloud backup';
+        el('settings-page-title').textContent = 'iCloud backup';
         el('backup-all-settings').hidden = false;
         (primary.disabled ? el('close-settings') : primary).focus();
     } : () => {
@@ -153,7 +173,10 @@ function resetBackupDetail() {
     el('settings-title').textContent = 'Settings';
     el('backup-all-settings').hidden = true;
 }
-el('backup-all-settings').onclick = () => showSetting('');
+el('backup-all-settings').onclick = () => {
+    resetBackupDetail();
+    selectSettingsCategory('backups');
+};
 function showSetting(query) {
     resetBackupDetail();
     openSettings();
@@ -190,23 +213,59 @@ for (const button of el('settings-zoom').querySelectorAll('[data-zoom]')) {
     button.onclick = () => requestZoom(button.dataset.zoom);
 }
 
+const settingsNav = el('settings-nav');
+const settingsCategories = [...settingsNav.querySelectorAll('button')];
+let settingsCategory = 'general';
+
+function selectSettingsCategory(category) {
+    settingsCategory = category;
+    settingsQuery.value = '';
+    filterSettings();
+    settingsNav.querySelector('[aria-current]').focus();
+}
+
+settingsNav.onclick = event => {
+    const button = event.target.closest('button');
+    if (button) selectSettingsCategory(button.dataset.category);
+};
+settingsNav.onkeydown = event => {
+    const index = settingsCategories.indexOf(event.target);
+    if (index < 0 || event.isComposing) return;
+    const count = settingsCategories.length;
+    const next = {
+        ArrowUp:(index + count - 1) % count, ArrowLeft:(index + count - 1) % count,
+        ArrowDown:(index + 1) % count, ArrowRight:(index + 1) % count,
+        Home:0, End:count - 1
+    }[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    selectSettingsCategory(settingsCategories[next].dataset.category);
+};
+
 function filterSettings() {
     const words = settingsQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    const active = settingsCategories.find(button => button.dataset.category === settingsCategory);
+    for (const button of settingsCategories) {
+        if (!searching && button === active) button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+    }
+    el('settings-page-title').textContent = searching ? 'Search results' : active.textContent.trim();
     let found = false;
-    for (const section of settingsDialog.querySelectorAll('section')) {
+    for (const section of el('settings-list').querySelectorAll('section')) {
+        const category = section.dataset.category;
         const heading = section.querySelector('h3').textContent;
         let visible = false;
         for (const row of section.querySelectorAll('.settings-row')) {
-            const text = [heading,row.textContent,row.dataset.keywords].join(' ').toLowerCase();
-            const matches = words.every(word => text.includes(word));
+            const text = [category,heading,row.textContent,row.dataset.keywords].join(' ').toLowerCase();
+            const matches = searching ? words.every(word => text.includes(word)) : category === settingsCategory;
             if (row.hidden === matches) row.hidden = !matches;
             visible ||= matches;
         }
         if (section.hidden === visible) section.hidden = !visible;
         found ||= visible;
     }
-    const empty = el('settings-empty');
-    if (empty.hidden !== found) empty.hidden = found;
+    el('settings-empty').hidden = found;
     el('settings-list').scrollTop = 0;
 }
 
@@ -238,6 +297,7 @@ function refreshSettings() {
         if (control.type === 'checkbox') control.checked = settings[key];
         else control.value = settings[key];
     }
+    refreshPhoneSetting();
     const protectedLibrary = settings.encrypted;
     el('settings-protection').textContent = protectedLibrary ? 'Password protection is on' : 'Password protection';
     const change = el('settings-change-password');
@@ -248,10 +308,15 @@ function refreshSettings() {
 }
 
 function openSettings() {
+    if (settingsDialog.classList.contains('backup-detail')) {
+        resetBackupDetail();
+        selectSettingsCategory('backups');
+    }
     if (!settingsDialog.open) {
         settingsFocus = document.activeElement;
         const selection = getSelection();
         settingsRange = settingsFocus?.isContentEditable && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+        settingsCategory = 'general';
         settingsQuery.value = '';
         settingsDialog.showModal();
         refreshSettings();
@@ -266,7 +331,7 @@ function openSettings() {
 
 function closeSettings() {
     if (!settingsDialog.open) return;
-    if (!unresolvedUpload) clearTimeout(uploadTimer);
+    if (!monitorUpload) cancelUploadCheck();
     settingsDialog.close();
     resetBackupDetail();
     if (settingsFocus?.isConnected) settingsFocus.focus({preventScroll:true});
@@ -349,8 +414,8 @@ settingsQuery.onkeydown = event => {
     if (control) { event.preventDefault(); control.focus(); }
 };
 document.addEventListener('visibilitychange',() => {
-    if (document.hidden) clearTimeout(uploadTimer);
-    else if (settingsDialog.open || unresolvedUpload) post({op:'autoBackup',action:'status'});
+    if (document.hidden) cancelUploadCheck();
+    else if (settingsDialog.open || monitorUpload) post({op:'autoBackup',action:'status'});
 });
 el('settings-theme').onchange = e => setVirtueSetting('appearance',e.target.value);
 for (const [key,id] of Object.entries(settingControls)) {

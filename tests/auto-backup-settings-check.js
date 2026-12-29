@@ -42,15 +42,35 @@ assert(upload.textContent.includes('hasn’t confirmed'),'Local disk archive alo
 show({...on,upload:'waiting'}); assert(upload.textContent.startsWith('Waiting'),'Offline queue is distinct from an uploaded backup');
 show({...on,upload:'uploading'}); assert(upload.textContent.startsWith('Uploading'),'Upload in progress is visible');
 show({...on,upload:'uploaded'}); assert(upload.textContent==='Synced to iCloud.','Positive provider confirmation is shown separately from archive time');
-let nextDelay;
+const checks=[];
 const schedule = window.setTimeout;
-window.setTimeout = (f,ms,...args) => { nextDelay=ms; return schedule(f,ms,...args); };
+window.setTimeout = (fn,ms,...args) => {
+    if (ms!==6000 && ms!==30000) return schedule(fn,ms,...args);
+    checks.push({fn,ms});
+    return -checks.length;
+};
 try {
+    closeSettings();
+    const before = events().length;
+    show({...on,upload:'unknown',confirmingUpload:true});
+    show({...on,upload:'unknown',confirmingUpload:true,pending:true});
+    assert(notice.hidden && checks.length===1 && checks[0].ms===6000 && upload.textContent.includes('Checking'),
+        'An inconclusive upload gets a single prompt recheck without raising a failure or opening settings');
+    checks.shift().fn();
+    assert(events().length===before+1 && latest()==='status','A background recheck only requests metadata');
+    show({...on,upload:'uploaded'});
+    assert(notice.hidden && !checks.length,'A transient failure stays quiet when the recheck confirms sync');
+    openSettings();
+    el('settings-nav').querySelector('[data-category=backups]').click();
     show({...on,upload:'failed',uploadError:'iCloud storage is full.'});
-    assert(nextDelay===6000 && el('backup-notice-open').title==='iCloud storage is full.', 'Fresh failures show the reason and schedule a prompt metadata recheck');
+    assert(checks[0]?.ms===6000 && el('backup-notice-open').title==='iCloud storage is full.', 'Fresh failures show the reason and schedule a prompt metadata recheck');
     show({...on,upload:'failed'});
-    assert(nextDelay===30000,'A persistent failure returns to the usual polling interval');
+    assert(checks.length===1,'An autosave does not postpone the first recheck');
+    checks.shift().fn();
+    show({...on,upload:'failed'});
+    assert(checks[0]?.ms===30000,'A persistent failure returns to the usual polling interval');
 } finally { window.setTimeout=schedule; }
+assert(retry.getClientRects().length,'Backups shows the retry action for a persistent failure');
 retry.click();
 assert(!notice.hidden && upload.textContent.includes('Finder') && latest()==='status','An iCloud upload error offers a metadata recheck without creating duplicate archives');
 assert(notice.textContent.includes('iCloud upload failed'),'A provider failure is identified in the sidebar');
@@ -63,10 +83,21 @@ for (const [state,label] of [['unknown','sync unconfirmed'],['waiting','Waiting 
 }
 el('backup-notice-open').click();
 assert(!retry.disabled && !retry.hidden && retry.dataset.autoBackup==='status','Unresolved sync offers a status check, not a second archive');
+show({...on,pending:true,upload:'failed',uploadError:'iCloud storage is full.'});
+assert(!notice.hidden && notice.textContent.includes('iCloud upload failed') && status.textContent==='iCloud storage is full.' &&
+    upload.hidden,'New edits do not obscure a confirmed upload failure');
+show({...on,upload:'uploaded',uploadWarning:false,pending:true});
+assert(settingsDialog.open && notice.hidden && retry.hidden && !el('automatic-backup-row').classList.contains('backup-problem') &&
+    el('automatic-backup-reveal').hidden && el('backup-local').hidden && !el('backup-notice-open').hasAttribute('title') &&
+    !el('backup-notice-open').hasAttribute('aria-description'),'Confirmation clears the failure badge, reason and recovery actions');
+assert(status.textContent==='Newer changes are waiting for the next backup.' && !last.hidden &&
+    !upload.hidden && upload.textContent==='Last backup synced to iCloud.',
+    'The sync confirmation applies only to the previous backup while newer edits await archiving');
 show({...on,upload:'uploaded',uploadWarning:false});
 assert(notice.hidden && retry.hidden && upload.textContent==='Synced to iCloud.','Cloud confirmation clears the warning');
+el('backup-all-settings').click();
 show({...on,pending:true,error:'Reconnect your iCloud Drive folder.'});
-assert(status.textContent.includes('Reconnect') && !retry.hidden && !setup.hidden && !disable.hidden,'A failed backup can be retried, repaired or turned off');
+assert(status.textContent.includes('Reconnect') && [retry,setup,disable].every(button=>button.getClientRects().length),'A failed backup can be retried, repaired or turned off');
 retry.click(); assert(latest()==='retry','Retry reaches native');
 show({...on,pending:true,running:true,error:'Reconnect your iCloud Drive folder.'});
 assert(!notice.hidden && notice.textContent.includes('Retrying') && status.textContent.includes('Reconnect') && retry.disabled,'Retry preserves the archive failure until the save succeeds');

@@ -75,6 +75,22 @@ import FileProvider
         let beforeLock = probe.begin(refresh:true,now:160)!
         probe.select(nil)
         precondition(!probe.finish(beforeLock,result:.uploaded) && probe.begin(refresh:true,now:170)==nil)
+        let generic = BackupProblem("Check in Finder.", .reveal)
+        probe.select(first)
+        let transient = probe.begin(refresh:false,now:180)!
+        precondition(probe.finish(transient,result:.failed,problem:generic))
+        precondition(probe.confirmingFailure && !probe.unresolvedFailure && probe.status == .unknown && probe.problem == nil)
+        let confirmed = probe.begin(refresh:true,now:186)!
+        precondition(probe.finish(confirmed,result:.uploaded))
+        precondition(!probe.confirmingFailure && !probe.unresolvedFailure && probe.status == .uploaded)
+        let previous = probe.begin(refresh:true,now:192)!
+        precondition(probe.finish(previous,result:.failed,problem:generic) && probe.confirmingFailure)
+        probe.select(second)
+        let next = probe.begin(refresh:false,now:193)!
+        precondition(probe.finish(next,result:.failed,problem:generic) && probe.confirmingFailure && !probe.unresolvedFailure)
+        let persistent = probe.begin(refresh:true,now:199)!
+        precondition(probe.finish(persistent,result:.failed,problem:generic))
+        precondition(!probe.confirmingFailure && probe.unresolvedFailure && probe.status == .failed && probe.problem == generic)
         print("PASS iCloud metadata classification, local-only archives, bounded checks, stale backups, configuration changes and lock")
     }
 }

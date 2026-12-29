@@ -29,6 +29,7 @@ const journalCommands = [
     {id:'storage-lock', label:'Lock library', keywords:'security encrypted password vault privacy', available:() => storageProtection === 'Encrypted', run:() => runStorageAction('lock')},
     {id:'storage-change-password', label:'Change library password…', keywords:'security encryption vault privacy update', available:() => storageProtection === 'Encrypted', run:() => runStorageAction('changePassword')},
     {id:'touch-id', label:'Touch ID settings…', keywords:'unlock fingerprint biometric biometrics touchid password security privacy', run:() => showSetting('Touch ID')},
+    {id:'iphone-settings', label:'iPhone capture settings…', keywords:'pair manage disconnect encrypted phone', run:() => showSetting('iPhone')},
     {id:'touch-id-enable', label:'Turn on Touch ID…', keywords:'enable set up unlock fingerprint biometrics touchid', run:() => post({op:'touchID',action:'setup'})},
     ...[
         ['touch-id-disable','Turn off Touch ID…','disable unlock fingerprint biometrics touchid'],
@@ -52,6 +53,7 @@ const journalCommands = [
     {id:'storage-restore', label:'Restore library backup…', keywords:'recover import disk image backup', run:() => runStorageAction('restore')},
     {id:'bookmark', label:'Highlight selection', keywords:'bookmark highlight save passage finding', run:() => togglePassageBookmark()},
     {id:'revisit', label:'Revisit selection…', keywords:'save passage question follow up later open resolved', run:() => revisitSelection()},
+    {id:'ideas', label:'Capture an idea…', keywords:'ideas thoughts write later saved inbox quote phone iPhone', run:() => openIdeas()},
     {id:'bookmarks', label:'Show Saved…', keywords:'bookmarks saved passages highlights findings revisits', run:() => openBookmarks()},
     {id:'select-line', label:'Select line', keywords:'select current line extend paragraph bullet',
         available:() => writingFields.has(commandDialog.open ? editorFocus : document.activeElement), run:() => selectJournalLine()},
@@ -60,6 +62,7 @@ const journalCommands = [
     {id:'link', label:'Add or edit link…', keywords:'format text URL hyperlink', run:() => formatCommand('link')},
     {id:'quote', label:'Block quote', keywords:'blockquote quotation format paragraph', run:() => formatCommand('quote')},
     {id:'bullet', label:'Bulleted list', keywords:'list item nested indent unordered bullet', run:() => toggleBulletList()},
+    {id:'time-break', label:'Insert time break', keywords:'later today return continue timestamp divider pause writing session', run:()=>insertTimeBreak()},
     {id:'reference', label:'Insert entry reference…', keywords:'link journal previous entry mention backlink', run:()=>openEntryReference()},
     {id:'copy-reference', label:'Copy entry or passage link', keywords:'excerpt reference quote selection', run:()=>copyReference()},
     {id:'drawing', label:'Draw…', keywords:'insert drawing freehand sketch pen annotation', run:openDrawing},
@@ -163,6 +166,9 @@ function command(id) {
     if (id === 'paletteAll') id = 'palette';
     if (id.startsWith('zoom-') && document.querySelector('dialog[open]:not(#commandDialog)')) { requestZoom(id.slice(5)); return; }
     if (el('chat-history')?.open && id === 'find') { el('chat-history-search').focus(); el('chat-history-search').select(); return; }
+    if (el('bookmark-dialog').open && !el('ideas-panel').hidden && id === 'find') {
+        el('idea-search').focus(); el('idea-search').select(); return;
+    }
     if (el('bookmark-dialog').open && !el('bookmark-browser').hidden && id === 'find') {
         el('bookmark-query').focus(); el('bookmark-query').select(); return;
     }

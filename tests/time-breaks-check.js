@@ -1,0 +1,72 @@
+const catalog={currentId:'sample',journals:[{id:'sample',name:'Sample'}]};
+const RealDate=Date;
+// Keep the test on one calendar day even when the suite runs near midnight.
+const noon=new RealDate(2026,2,10,12,5);
+window.Date=class extends RealDate {
+    constructor(...args) { if (args.length) super(...args); else super(noon.getTime()); }
+    static now() { return noon.getTime(); }
+};
+const stamp=minutes=>localWritingTime(new Date(Date.now()-minutes*60000));
+const before=paragraph('Morning walk');
+before.writingTimes=[[0,4,stamp(31)],[4,12,stamp(100)]];
+const entry={id:'day',date:dateKey(noon),title:'Synthetic',blocks:[before]};
+const first=()=>section('day').querySelector('.prose');
+const hint=()=>document.querySelector('.time-break-suggestion button');
+const divider=()=>section('day').querySelector('.time-break');
+const focusEnd=async()=>{
+    first().focus();
+    getSelection().collapse(first().firstChild,before.text.length);
+    await frames(3);
+};
+loadJournal(catalog,[entry]);
+await frames(2);
+await focusEnd();
+assert(hint() && entry.blocks.length===1 && !divider(),'Suggest after 30 minutes without writing to journal');
+getSelection().collapse(first().firstChild,3);
+await frames(3);
+assert(!hint(),'Editing earlier words does not prompt');
+first().blur(); await focusEnd();
+hint().click();
+await frames(3);
+assert(divider() && divider().querySelector('span').textContent==='12:05 PM' && !hint(),'Timestamp uses local writing time');
+assert(entry.blocks[0]===before && entry.blocks[1].type==='timeBreak' && entry.blocks[1].at===stamp(0) &&
+    entry.blocks[2].text==='' && document.activeElement.dataset.field===entry.blocks[2].id,'Resume in a blank paragraph');
+const snapshot=JSON.parse(editorSnapshot());
+await virtueTest.history('undo'); await frames(3);
+assert(!divider() && entry.blocks.length===1,'Undo removes timestamp and unused paragraph');
+await virtueTest.history('redo'); await frames(3);
+assert(divider() && entry.blocks.length===3,'Redo restores break');
+const resumed=section('day').querySelector('.prose:last-child');
+resumed.focus(); getSelection().collapse(resumed,0);
+await virtueTest.key('Backspace'); await frames(3);
+assert(!divider() && entry.blocks[0].text==='Morning walk' && document.activeElement===resumed,'Backspace removes just the time break');
+await virtueTest.history('undo'); await frames(3);
+assert(divider(),'Undo removing time break');
+loadJournal(catalog,snapshot); await frames(2);
+assert(divider() && divider().querySelector('span').textContent==='12:05 PM','Persist on reload');
+divider().querySelector('button').click();
+assert(!divider(),'Remove using the divider control');
+const fresh={...entry,blocks:[{...before,writingTimes:[[0,3,stamp(5)],[3,12,stamp(50)]]},paragraph('')]};
+loadJournal(catalog,[fresh]); await focusEnd();
+assert(!hint(),'Recent edit at start of text suppresses suggestion');
+command('time-break');
+assert(divider() && fresh.blocks.length===3 && !fresh.blocks[2].text,'Manual insert reuses trailing blank line');
+command('time-break');
+assert(fresh.blocks.length===3,'No two consecutive breaks');
+const other={...entry,date:'2026-03-09',blocks:[before]};
+loadJournal(catalog,[other]); await focusEnd();
+assert(!hint(),'No suggestions on older entries');
+const later={...entry,blocks:[before]};
+loadJournal(catalog,[later]); await focusEnd();
+assert(hint(),'Older writing offers a break');
+document.execCommand('insertText',false,'!');
+await frames(2);
+assert(!hint() && !divider() && later.blocks[0].text.endsWith('!'),'Continuing normally quietly dismisses the suggestion');
+const fromSidebar={...entry,blocks:[paragraph('Part one'),paragraph('Part two')]};
+loadJournal(catalog,[fromSidebar]);
+section('day').querySelector('h1').focus();
+el('insert-menu-button').click();
+el('insert-time-break').click();
+assert(fromSidebar.blocks[2]?.type==='timeBreak' && !fromSidebar.blocks[3].text,'Continue at the end with no active paragraph');
+window.Date=RealDate;
+return 'Same-day pauses, recent edits, manual insertion, dismissal, persistence, caret, removal, undo and redo';

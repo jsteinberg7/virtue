@@ -65,6 +65,7 @@ function save(typedEntry) {
 }
 function scheduleJournalSave(typedEntry) {
     refreshReferences(typedEntry);
+    refreshIdeaLinks(typedEntry);
     if (typedEntry) serializedEntries.delete(typedEntry);
     else serializedEntries=new WeakMap();
     saveRevision++;
@@ -432,6 +433,7 @@ function field(e,b){
     if(coloredTitle)renderTextBlock(n,{text:e.title,runs:e.titleRuns});
     else if(title)n.textContent=e.title;
     else renderTextBlock(n,b);
+    if (b?.ideaId && quote) decorateIdeaQuote(n,b);
     if (bulletDepth(b)) renderBullet(n,b);
     n.onfocus=()=>{select(e.id);target=b?.id||null};
     n.onbeforeinput = event => captureWritingTarget(n,event);
@@ -443,7 +445,10 @@ function field(e,b){
             // WebKit leaves a caret <br> on deletion. Keep it intact for native undo.
             n.toggleAttribute('data-cleared',!e.title);
             el('index-entry-'+e.id).querySelector('strong').textContent=e.title || 'Untitled';
-        } else storeRuns(b,readRuns(n));
+        } else {
+            storeRuns(b,readRuns(n));
+            if (b.ideaId && !!before.trim() !== !!b.text.trim()) refreshIdeaLinks();
+        }
         if (e.bookmarks?.length || bookmarkEdits.has(n)) {
             editBookmarks(e,n,before,title ? e.title : b.text,writingTargets.get(n),event.inputType);
             marksChanged(e);
@@ -599,6 +604,7 @@ function renderEntry(e){
 }
 function renderEntryBlock(entry,block) {
     if (block.type==='text') return field(entry,block);
+    if (block.type==='timeBreak') return renderTimeBreak(entry,block);
     if (block.type==='reference') return renderReference(entry,block);
     if (block.type==='chart') return renderImportedChart(block);
     if (block.type==='song') return renderSong(entry,block);

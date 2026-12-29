@@ -17,3 +17,20 @@ article > time[role="button"]:hover, article > time[role="button"]:focus-visible
 #writing-times form #choose-import-date:hover { color:var(--ink); }
 #writing-times input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 #writing-time-details:empty { display:none; }
+
+.time-break {
+    position:relative; display:flex; align-items:center; justify-content:center; gap:12px;
+    margin:26px 0; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums;
+    user-select:none; -webkit-user-select:none;
+}
+.time-break::before,.time-break::after { content:''; height:1px; flex:0 1 66px; background:var(--line); }
+.time-break button {
+    position:absolute; right:0; padding:2px 7px; border-radius:5px; opacity:0; font-size:16px;
+}
+.time-break:hover button,.time-break button:focus-visible { opacity:1; }
+.time-break-suggestion { position:relative; height:0; display:flex; justify-content:center; }
+.time-break-suggestion button {
+    position:absolute; padding:4px 10px; font-size:12px; color:var(--muted);
+    border:1px solid var(--line); border-radius:16px; font-variant-numeric:tabular-nums;
+}
+.time-break-suggestion button:hover { color:var(--ink); }

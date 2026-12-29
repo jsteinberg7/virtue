@@ -8,8 +8,10 @@ function paletteIndex() {
 }
 
 openSettings();
+el('settings-nav').querySelector('[data-category=privacy]').click();
 const change = el('settings-change-password');
-assert(change.hidden && change.disabled && el('settings-lock').dataset.storage==='protect','Only Set password is available before protection');
+assert(change.hidden && change.disabled && el('settings-lock').getClientRects().length &&
+    el('settings-lock').dataset.storage==='protect','Only Set password is available before protection');
 showSetting('change password');
 assert(!el('settings-empty').hidden,'An unprotected library has no change password setting');
 closeSettings();

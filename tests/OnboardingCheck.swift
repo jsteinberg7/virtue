@@ -31,6 +31,17 @@ private let sharedBackup = encrypted && !importing
 private var cancelledBackup = false
 private var cancelled = false
 private var presentations = 0
+private var pairingSheets = 0
+
+// Showing a QR sheet on an invisible test window can activate the app.
+// Exercise the actual content and both responses without presenting it.
+@MainActor func exercisePairingSheet(_ alert: NSAlert) -> NSApplication.ModalResponse {
+    precondition(testing && encrypted && vault.protected && vault.accessible)
+    precondition(alert.buttons.map(\.title) == ["Enable capture","Not now"])
+    precondition((alert.accessoryView as? NSImageView)?.image != nil)
+    pairingSheets += 1
+    return importing ? .alertSecondButtonReturn : .alertFirstButtonReturn
+}
 private var passwordPrompts = 0
 
 private struct NoKeychain: AutoBackupPasswords {
@@ -109,22 +120,21 @@ extension App {
                 el('journal-continue').click();
             }
         }
-        if (!intro.hidden || !paths.hidden || el('journal-privacy').hidden || el('journal-backup').checked)
-            throw Error('Expected privacy options with backups off');
-        const encrypt = el('journal-encrypt');
-        if (secure && !retry) {
-            const touch = el('journal-touch-id');
-            if (touch.disabled || touch.checked || !touch.offsetWidth) throw Error('Expected optional Touch ID');
-            touch.click();
+        function answer(step, yes) {
+            const privacy = el('journal-privacy');
+            if (!intro.hidden || !paths.hidden || privacy.hidden || privacy.dataset.step !== step)
+                throw Error('Expected ' + step + ', got ' + privacy.dataset.step);
+            el(yes ? 'journal-yes' : 'journal-no').click();
         }
-        if (secure && retry && !el('journal-touch-id-row').hidden) throw Error('Already encrypted');
-        if (!retry && !encrypt.checked) throw Error('Encryption should be recommended');
-        if (secure && (retry || !importing)) {
-            if (retry && (!encrypt.checked || !encrypt.disabled)) throw Error('Encryption must remain on');
-            el('journal-backup').click();
+        // A blank journal first exercises cancellation at the password prompt.
+        const encrypt = secure || (!importing && !retry);
+        if (!(secure && retry)) {
+            answer('encrypt', encrypt);
+            if (encrypt) answer('touchID', secure);
         }
-        if (!secure && (importing || retry) && encrypt.checked) encrypt.click();
-        el('journal-continue').click();
+        answer('backup', secure && (retry || !importing));
+        if (encrypt) answer('pairPhone', secure);
+        if (!el('journal-form').inert) throw Error('Expected setup after the final choice');
         """
         view.callAsyncJavaScript(script, arguments:["importing":importing, "retry":cancelled, "secure":encrypted], in:nil, in:.page) {
             if case .failure(let error) = $0 { fatalError("Setup failed: \(error)") }
@@ -165,6 +175,8 @@ extension App {
 
     func exerciseWelcomeEditor() {
         precondition(vault.protected == encrypted && vault.accessible)
+        precondition(pairingSheets == (encrypted ? 1 : 0))
+        precondition(ideaReceiver.isPaired(for:library.activeID, root:root) == (encrypted && !importing))
         precondition(onboardingBiometrics.calls == (encrypted ? 1 : 0))
         precondition(onboardingBiometrics.isEnabled == (encrypted && !importing))
         if sharedBackup {

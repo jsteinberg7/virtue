@@ -281,12 +281,12 @@ function* inspectSelectionTime(range) {
 
 const compactWritingDay = new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 
-function writingClock(stamp) {
+function writingClock(stamp,seconds = true) {
     const parts = stamp?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?(Z|[+-]\d{2}:\d{2})?$/);
     if (!parts) return null;
     const date = new Date(parts[1] + 'T' + parts[2] + (parts[3] || ':00') + 'Z');
     if (!Number.isFinite(date.getTime())) return null;
-    return {day:compactWritingDay.format(date),clock:(parts[3] ? writingSecond : writingMinute).format(date),
+    return {day:compactWritingDay.format(date),clock:(seconds && parts[3] ? writingSecond : writingMinute).format(date),
             zone:parts[4] === 'Z' ? 'UTC' : parts[4] ? 'UTC'+parts[4] : ''};
 }
 

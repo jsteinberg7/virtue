@@ -263,6 +263,7 @@ extension App {
         editorAutosave.finish()
         suspendLocalAgents()
         backupUploadProbe.select(nil)
+        stopIdeaDelivery()
         clearBookmarkRequests()
         cancelChatHistoryReads()
         resetEntryMedia()
@@ -301,6 +302,7 @@ extension App {
         if !enrollingTouchID { touchIDUnlock.cancel() }
         cancelPhotoSuggestions()
         suspendLocalAgents()
+        stopIdeaDelivery()
         clearBookmarkRequests()
         cancelChatHistoryReads()
         editorAutosave.finish()
@@ -356,6 +358,7 @@ extension App {
                     editor.evaluateJavaScript("saveStatus(false)")
                 }
                 if vault.accessible {
+                    self.startIdeaDelivery()
                     self.configureLocalAgents()
                     editor.callAsyncJavaScript("window.resumeChatHistoryAfterFreeze?.(chatFailed); resumePhotoPreviews(true)",
                         arguments:["chatFailed":editorSaved],in:nil,in:.page) { _ in }

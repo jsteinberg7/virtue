@@ -140,13 +140,56 @@ body.sidebar-collapsed > #journal-sidebar { display:none; }
 .onboarding #journal-form .journal-form-actions { margin-top:24px; }
 .onboarding #journal-form .journal-form-actions button { padding:8px 16px; font-weight:550; }
 .onboarding #journal-error { overflow-wrap:anywhere; }
-#journal-form #journal-privacy label:not([hidden]) {
-    display:flex; gap:10px; align-items:start; line-height:1.4; margin:0; cursor:pointer; font-size:14px;
+/* One decision per page. Keep the two actions in place as the copy changes. */
+.onboarding #journal-dialog:has(#journal-form #journal-privacy:not([hidden])) {
+    width:min(536px,calc(100vw - 24px)); padding:8px 20px 16px; background:transparent;
 }
-#journal-privacy input { flex:none; accent-color:var(--accent); width:16px; height:16px; margin:2px 0; }
-#journal-privacy small { display:block; font-size:13px; font-weight:400; margin-top:4px; color:var(--muted); }
-#journal-form #journal-privacy label + label { margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
-#journal-form #journal-privacy label:has(:disabled) { cursor:default; }
+.onboarding body:has(#journal-privacy:not([hidden])) {
+    background:radial-gradient(ellipse 390px 220px at 50% 35%,light-dark(#f1f0ff,#242334),transparent),var(--bg);
+}
+#journal-privacy { text-align:center; }
+.setup-navigation {
+    position:relative; display:grid; place-items:center; height:32px; margin-bottom:clamp(6px,3vh,24px);
+}
+#journal-previous {
+    position:absolute; left:0; display:grid; place-items:center; border-radius:50%; width:32px; height:32px; color:var(--muted);
+}
+#journal-previous:hover { color:var(--ink); }
+#journal-previous .icon { width:18px; height:18px; }
+#journal-progress:not([hidden]) { display:flex; align-items:center; gap:7px; }
+#journal-progress span { width:6px; height:6px; border-radius:6px; background:light-dark(#d3d2dd,#46464e); }
+#journal-progress [aria-current] { width:18px; background:var(--ink); }
+.setup-art {
+    display:block; width:100%; height:clamp(110px,29vh,182px); margin-bottom:clamp(10px,3.6vh,26px);
+    color:light-dark(#7c77aa,#b9b9e5);
+}
+.setup-object { display:none; filter:drop-shadow(0 7px 6px #18133c26); }
+[data-step="encrypt"] #setup-book, [data-step="touchID"] #setup-finger,
+[data-step="backup"] #setup-backup, [data-step="pairPhone"] #setup-phone { display:inline; }
+#journal-question { margin:0; font-weight:630; font-size:30px; letter-spacing:-.95px; line-height:1.2; }
+#journal-detail {
+    max-width:384px; min-height:4.5em; margin:12px auto 0; font-size:15px; line-height:1.5;
+    color:var(--muted); text-wrap:balance;
+}
+.setup-answers { display:grid; justify-content:center; gap:6px; margin-top:clamp(14px,4vh,32px); }
+.setup-answers button { width:232px; min-height:40px; padding:9px 12px; border-radius:11px; font-size:14px; }
+#journal-yes { background:var(--ink); color:var(--bg); font-weight:600; }
+#journal-yes:hover { opacity:.9; }
+#journal-no { color:var(--muted); font-weight:500; }
+#journal-no:hover { color:var(--ink); }
+#journal-privacy button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.onboarding #journal-error { text-align:center; text-wrap:balance; }
+@media (prefers-reduced-motion:no-preference) {
+    .setup-object { animation:welcome-in .24s ease-out; }
+    .setup-answers button { transition:background-color .14s,opacity .14s; }
+}
+@media (max-height:540px) {
+    .setup-navigation { margin-bottom:0; }
+    .setup-art { height:23vh; margin-bottom:10px; }
+    #journal-question { font-size:26px; }
+    #journal-detail { margin-top:8px; font-size:14px; }
+    .setup-answers { margin-top:14px; }
+}
 
 .onboarding #journal-dialog:has(#journal-form #journal-intro:not([hidden])) {
     width:min(520px,calc(100vw - 24px)); background:transparent; padding:12px 24px 40px;

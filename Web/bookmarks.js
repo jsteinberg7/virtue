@@ -249,6 +249,7 @@ function revisitSelection() {
     if (!picks.length) { openBookmarks('open'); return; }
     if (bookmarkDialog.open) return;
     revisitDraft={journalId,picks,restore:savedSelection()};
+    el('ideas-toggle').hidden=true;
     el('bookmark-title').textContent='Revisit passage';
     el('bookmark-browser').hidden=true;
     el('revisit-form').hidden=false;
@@ -288,6 +289,7 @@ function openBookmarks(kind='all') {
     savedBrowserSelection=savedSelection();
     el('bookmark-browser').hidden=false;
     el('revisit-form').hidden=true;
+    el('ideas-toggle').hidden=false;
     el('bookmark-title').textContent='Saved';
     setSavedKind(typeof kind==='string' ? kind : 'all');
     bookmarkQuery.value = '';
@@ -308,6 +310,7 @@ function clearOtherBookmarks() {
 }
 
 function clearBookmarkResults() {
+    closeIdeaPanel();
     savedBrowserSelection=null;
     revisitDraft=null;
     el('revisit-excerpt').textContent='';

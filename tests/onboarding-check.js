@@ -2,8 +2,8 @@ const initial = {protected:false,backup:false,touchIDAvailable:true};
 const intro = el('journal-intro'), start = el('journal-start'), paths = el('journal-paths');
 const title = el('journal-form-title');
 const fromFile = el('journal-import'), blank = el('journal-blank'), name = el('journal-name');
-const encrypt = el('journal-encrypt'), backup = el('journal-backup');
-const touchID = el('journal-touch-id');
+const privacy = el('journal-privacy'), previous = el('journal-previous');
+const yes = el('journal-yes'), no = el('journal-no');
 const next = el('journal-continue'), back = el('journal-back');
 const messages = virtueTest.messages;
 window.showOnboarding(initial);
@@ -33,22 +33,40 @@ await virtueTest.key('\r');
 assert(!el('journal-error').hidden && document.activeElement === name,'Reject a blank name');
 name.value = '  Field notes  ';
 await virtueTest.key('\r');
-assert(!el('journal-privacy').hidden && document.activeElement === encrypt && encrypt.checked && !backup.checked &&
-    !encrypt.disabled && !backup.disabled && !messages.length,'Encryption is recommended and backups are opt-in before creation');
-assert(touchID.offsetWidth && !touchID.checked && !touchID.disabled,'Touch ID is opt-in on supported Macs');
+function question(step, focus) {
+    const art = [...privacy.querySelectorAll('.setup-object')].filter(node => node.getClientRects().length);
+    assert(art.length === 1 && el('journal-question').textContent && el('journal-detail').textContent &&
+        !privacy.querySelector('input[type=checkbox]'), 'Only the current question and its illustration are visible');
+    assert(el('journal-progress').querySelectorAll('[aria-current=step]').length === 1,
+        'One current step in the progress indicator');
+    assert(journalDialog.open && intro.hidden && paths.hidden && el('journal-naming').hidden &&
+        privacy.offsetWidth && privacy.dataset.step === step && !next.offsetWidth &&
+        previous.offsetWidth && yes.offsetWidth && no.offsetWidth && yes.type === 'button' && no.type === 'button' &&
+        document.activeElement === focus, 'Expected ' + step + ' with focus on ' + focus.id);
+}
+question('encrypt', yes);
 const repeat = new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true});
-encrypt.dispatchEvent(repeat);
+yes.dispatchEvent(repeat);
 assert(repeat.defaultPrevented,'Holding Return cannot skip privacy choices');
 function tab(shiftKey) {
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true,shiftKey}));
 }
 tab(true);
-assert(document.activeElement === next,'Shift-Tab wraps to Continue');
+assert(document.activeElement === previous,'Shift-Tab reaches Back');
+tab(true);
+assert(document.activeElement === no,'Shift-Tab wraps to No');
 tab(false);
-assert(document.activeElement === encrypt,'Tab wraps back to the first option');
+assert(document.activeElement === previous,'Tab wraps to Back');
 tab(false);
-assert(document.activeElement === touchID,'Tab reaches Touch ID after encryption');
-touchID.click();
+assert(document.activeElement === yes,'Tab reaches Yes after Back');
+tab(false);
+assert(document.activeElement === no,'Tab reaches No after Yes');
+yes.click();
+question('touchID', no);
+yes.dispatchEvent(new MouseEvent('click',{detail:2,bubbles:true}));
+assert(privacy.dataset.step === 'touchID','A double-click cannot answer the next question');
+yes.click();
+question('backup', no);
 for (const mode of ['dark','light']) {
     await virtueTest.appearance(mode);
     const rect = journalDialog.getBoundingClientRect();
@@ -56,50 +74,97 @@ for (const mode of ['dark','light']) {
         journalDialog.scrollWidth <= journalDialog.clientWidth && journalDialog.scrollHeight <= journalDialog.clientHeight,
         'Privacy controls fit in ' + mode + ' mode');
 }
-assert(el('journal-backup-detail').textContent.includes('library password'),'Encrypted onboarding explains the shared password');
-encrypt.click();
-assert(!touchID.offsetWidth && touchID.disabled,'Turning encryption off hides and disables Touch ID');
-assert(el('journal-backup-detail').textContent.includes('set a password for backups'),'An unencrypted library still needs encrypted backups');
-backup.click();
-next.click();
+assert(journalDialog.innerText.includes('library password'),'Encrypted onboarding explains the shared password');
+no.click();
+question('pairPhone', no);
+assert(!messages.length,'Encrypted setup waits for the pairing choice even without backups');
+await virtueTest.key('Escape');
+question('backup', no);
+previous.click();
+question('touchID', yes);
+previous.click();
+question('encrypt', yes);
+no.click();
+question('backup', no);
+assert(journalDialog.innerText.toLowerCase().includes('set a password for backups'),'An unencrypted library still needs encrypted backups');
+yes.click();
+assert(messages.length === 1 && el('journal-form').inert,'The last choice submits and locks the form');
+no.click();
 el('journal-form').requestSubmit();
-back.click();
+previous.click();
 await virtueTest.key('Escape');
 const create = messages[0];
 assert(messages.length === 1 && create.op === 'onboarding' && create.path === 'blank' && create.name === 'Field notes' &&
-    !create.encrypt && create.touchID === false && create.backup && Object.keys(create).length === 6 && !el('journal-privacy').hidden,
+    !create.encrypt && create.touchID === false && create.backup && create.pairPhone === false &&
+    Object.keys(create).length === 7 && !privacy.hidden,
     'Only one trimmed request with independent preferences reaches native setup');
 window.showOnboarding({...initial,error:'Try again.'});
-assert(intro.hidden && paths.hidden && !encrypt.checked && backup.checked && el('journal-error').textContent === 'Try again.' &&
-    document.activeElement === encrypt,'Setup errors restore the choices and focus');
+question('encrypt', no);
+assert(el('journal-error').textContent === 'Try again.','Setup errors restore the choices and focus');
 await virtueTest.key('Escape');
 assert(document.activeElement === name && name.value.trim() === 'Field notes' && el('journal-error').hidden,
     'Back from privacy restores the draft and clears the error');
 back.click();
 fromFile.click();
-assert(!el('journal-privacy').hidden && el('journal-naming').hidden && !encrypt.checked && backup.checked &&
-    messages.length === 1,'Import goes straight to privacy and keeps the preferences');
-encrypt.click();
-assert(touchID.offsetWidth && !touchID.disabled && touchID.checked,'Re-enabling encryption restores the Touch ID choice');
-backup.click();
-next.click();
+question('encrypt', no);
+yes.click();
+question('touchID', yes);
+yes.click();
+question('backup', yes);
+no.click();
+question('pairPhone', no);
+yes.click();
 const open = messages[1];
 assert(messages.length === 2 && open.op === 'onboarding' && open.path === 'import' && open.name === '' &&
-    open.encrypt && open.touchID === true && !open.backup && Object.keys(open).length === 6,'Import sends the opt-in without drafts or passwords');
+    open.encrypt && open.touchID === true && !open.backup && open.pairPhone === true && Object.keys(open).length === 7,
+    'Import sends the pairing opt-in without drafts or passwords');
+window.showOnboarding({...initial,touchIDAvailable:false});
+question('encrypt', yes);
+yes.click();
+question('backup', no);
+no.click();
+question('pairPhone', yes);
+yes.click();
+assert(messages.length === 3 && messages[2].encrypt && messages[2].touchID === false && messages[2].pairPhone,
+    'Unavailable Touch ID cannot submit an earlier opt-in');
 window.showOnboarding(initial);
-assert(touchID.checked && !touchID.disabled && document.activeElement === encrypt,
-    'Canceling the password prompt preserves the Touch ID choice');
-next.click();
+question('encrypt', yes);
+no.click();
+question('backup', no);
+no.click();
+assert(messages.length === 4 && !messages[3].encrypt && messages[3].touchID === false && messages[3].pairPhone === false,
+    'Turning off encryption drops both earlier opt-ins');
+window.showOnboarding(initial);
+question('encrypt', no);
+yes.click();
+question('touchID', yes);
+yes.click();
+question('backup', no);
+no.click();
+question('pairPhone', yes);
+yes.click();
 window.showOnboarding({protected:true,backup:false,touchIDAvailable:false});
-assert(!touchID.offsetWidth && touchID.disabled && intro.hidden && paths.hidden &&
-    encrypt.disabled && encrypt.checked && !backup.checked && document.activeElement === backup,
-    'Canceled import resumes privacy with encryption already set up and skips the welcome screen');
-back.click();
+question('backup', no);
+previous.click();
 assert(document.activeElement === fromFile,'Import returns to the chooser');
 fromFile.click();
-next.click();
-assert(messages.at(-1).touchID === false,'An unavailable Touch ID option cannot submit an earlier opt-in');
+question('backup', no);
+no.click();
+question('pairPhone', yes);
+yes.click();
+assert(messages.at(-1).encrypt && messages.at(-1).touchID === false,'Already encrypted setup skips Touch ID and clears the earlier opt-in');
 window.showOnboarding({protected:true,backup:true});
-assert(backup.checked && backup.disabled && encrypt.checked && encrypt.disabled && document.activeElement === next,
-    'Configured options stay on and keyboard focus reaches Continue');
-return 'First-run blank and import setup, privacy preferences, cancellation and retries';
+question('pairPhone', yes);
+previous.click();
+blank.click();
+next.click();
+question('pairPhone', yes);
+yes.click();
+const paired = messages.at(-1);
+assert(paired.path === 'blank' && paired.encrypt && paired.backup && paired.pairPhone === true && paired.touchID === false,
+    'Blank journals can pair an iPhone independently of Touch ID');
+window.showOnboarding({protected:true,backup:true});
+question('pairPhone', yes);
+no.click();
+assert(messages.at(-1).pairPhone === false,'An encrypted journal can skip pairing on retry');
+return 'First-run blank and import setup, guided privacy choices, iPhone pairing, cancellation and retries';

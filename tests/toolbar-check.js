@@ -23,8 +23,8 @@ const {left,top,width,height} = rect(insert);
 await virtueTest.mouse('down',left+width/2,top+height/2);
 await virtueTest.mouse('up',left+width/2,top+height/2);
 const expanded = () => insert.getAttribute('aria-expanded') === 'true';
-assert(expanded() && visibleButtons(menu) === 'attach,insert-table,insert-drawing,insert-reference,song-add',
-    'Clicking Insert reveals media, table, drawing, entry reference and song');
+assert(expanded() && visibleButtons(menu) === 'attach,insert-table,insert-drawing,insert-reference,insert-time-break,insert-idea,song-add',
+    'Clicking Insert reveals media, table, drawing, entry reference, time break, idea and song');
 assert(el('attach').querySelector('kbd').textContent === shortcutLabel(shortcutBinding('media')),
     'The menu shows the current media shortcut');
 await virtueTest.key('Escape');

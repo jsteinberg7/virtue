@@ -42,6 +42,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var window: NSWindow!
     var web: JournalView!
     var onboarding: FirstJournalSetup?
+    let ideaReceiver = IdeaReceiver()
+    var ideaRefreshTask: Task<Void,Never>?
     var setupBackupOnOpen = false
     var importBusy = false {
         didSet {
@@ -295,6 +297,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         shortcut(go, "Highlight Selection", "bookmark")
         shortcut(go, "Revisit Selection…", "revisit")
         shortcut(go, "Show Saved…", "bookmarks")
+        shortcut(go, "Capture Idea…", "ideas")
         NSApp.mainMenu = bar
     }
     @objc private func zoomFromMenu(_ item: NSMenuItem) {
@@ -584,6 +587,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             web.evaluateJavaScript(initJS) { _, error in
                 if let error { self.alert(error.localizedDescription); return }
                 self.publishAutoBackupStatus()
+                self.startIdeaDelivery()
                 self.touchIDUnlock.editorReady()
                 self.configureLocalAgents()
                 self.sessionBackups?.resume()
@@ -629,6 +633,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 sendToPage("journalCatalogUpdated(state, changedID)", ["state":library.catalog, "changedID":catalogChange])
                 return
             }
+            stopIdeaDelivery()
             cancelChatHistoryReads()
             suspendLocalAgents()
             loadingJournal = true
@@ -710,6 +715,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             setDrawingMode(open)
         case "structuralUndoBoundary":
             if !loadingJournal, data["journalId"] as? String == library.activeID { web.editHistory.separateNextEdit = true }
+        case "ideas": handleIdeas(data)
         case "listBookmarks": listBookmarks(data)
         case "chatHistory": handleChatHistory(data)
         case "cancelBookmarks":

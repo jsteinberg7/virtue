@@ -8,6 +8,15 @@ struct BackupCheck {
             let rows = library.catalog[archived ? "archivedJournals" : "journals"] as! [[String:String]]
             return rows.map { $0["id"]! }
         }
+        let ideaID = UUID().uuidString.lowercased()
+        try source.captureIdea(id:ideaID,text:"What makes a trail inviting?",createdAt:"2026-01-02T03:04:05.123Z",in:"personal")
+        try source.setIdeaArchived(id:ideaID,archived:true,in:"personal")
+        let pending = UUID().uuidString.lowercased()
+        try source.captureIdea(id:pending,text:"A walk by the harbor",createdAt:"2026-01-02T03:04:05Z",in:"business")
+        let ideaQuote: [String:Any] = ["id":"quote","type":"text","text":"What makes a trail inviting?","quote":true,"ideaId":ideaID]
+        var records = try source.read("personal") as! [[String:Any]]
+        records[0]["blocks"] = (records[0]["blocks"] as! [[String:Any]]) + [ideaQuote]
+        try JSONSerialization.data(withJSONObject:records).write(to:source.journalURL(for:"personal"))
         try source.create("Third")
         let third = source.activeID
         try source.archive(third)
@@ -40,10 +49,20 @@ struct BackupCheck {
         precondition(count == 3 && ids(destination).count == 4 && ids(destination, archived:true).count == 1)
         let active = destination.activeID
         precondition(active == ids(destination)[2], "Restore must select the first visible copy")
+        let pendingIdeas = try destination.ideas(in:active)
+        precondition(pendingIdeas.count == 1 && pendingIdeas[0]["id"] as? String == pending && pendingIdeas[0]["archived"] as? Bool == false)
         let hidden = ids(destination, archived:true)[0]
         try destination.unarchive(hidden)
         precondition(destination.activeID == active && ids(destination)[2] == hidden)
         try destination.select(hidden)
+        let restoredIdeas = try destination.ideas(in:hidden)
+        guard restoredIdeas.count == 1, restoredIdeas[0]["archived"] as? Bool == true,
+              restoredIdeas[0]["id"] as? String == ideaID,
+              let restoredRecords = try destination.read(hidden) as? [[String:Any]],
+              let blocks = restoredRecords.first?["blocks"] as? [[String:Any]],
+              let quote = blocks.last, NSDictionary(dictionary:quote).isEqual(to:ideaQuote) else {
+            fatalError("Restoring an archived journal changed an idea or its quote link")
+        }
         let restored = try destination.conversation(in:hidden, id:thread)
         guard restored["id"] as? String == thread,
               let entries = try destination.read(hidden) as? [[String:Any]],
@@ -235,6 +254,17 @@ struct BackupCheck {
         let linkedEntries = try restoredLinks.read(restoredLinks.activeID) as? NSArray
         precondition(restoredLinks.activeID != "personal" && linkedEntries?.isEqual(to:[earlier,later]) == true,
                      "Restoring with a new journal ID must preserve local links, even after a target was deleted")
+        let timeBreak = ["id":UUID().uuidString,"type":"timeBreak","at":"2026-03-04T12:45:04-04:00"]
+        let utcBreak = ["id":UUID().uuidString,"type":"timeBreak","at":"2026-03-04T18:45:04Z"]
+        later["blocks"] = [references[0],timeBreak,references[1],utcBreak,references[2]]
+        let snapshot = try JSONSerialization.data(withJSONObject:[earlier,later])
+        try links.writeEditorSnapshot(String(decoding:snapshot,as:UTF8.self),for:"personal")
+        try LibraryBackup.create(links,at:linkedImage,password:password)
+        let (_,breakVersion) = try archiveContents(linkedImage,password)
+        precondition(breakVersion == 9)
+        _ = try LibraryBackup.restore(linkedImage,into:restoredLinks,password:password)
+        let timedEntries = try restoredLinks.read(restoredLinks.activeID) as? NSArray
+        precondition(timedEntries?.isEqual(to:[earlier,later]) == true, "Snapshot or backup changed a time break")
         let invalidReference: [String:Any] = ["id":"broken","type":"reference",
             "target":["entryId":"earlier","segments":[segment.merging(["end":0]) { _, new in new }]]]
         later["blocks"] = [invalidReference]
@@ -357,6 +387,22 @@ struct BackupCheck {
             let staged = try files.contentsOfDirectory(atPath:invalid.root.appendingPathComponent("media").path)
             precondition(staged.isEmpty && invalid.activeID == "personal", "Invalid reference restore left partial media or journals")
         }
-        print("PASS reversible journal archive, encrypted backups, charts, references, saved conversations, songs, Photos, v1–v7 compatibility and atomic restore")
+        linkedCatalog["version"] = 9
+        try JSONSerialization.data(withJSONObject:linkedCatalog).write(to:fixture.appendingPathComponent("Virtue Backup.json"))
+        for bad in ["2026-02-31T12:45:04Z","2026-03-04T12:45:04+04:65","2026-03-04T12:45:04"] {
+            later["blocks"] = [timeBreak.merging(["at":bad]) { _, value in value }]
+            try JSONSerialization.data(withJSONObject:[later]).write(to:fixtureEntry)
+            do { _ = try LibraryBackup.recover(from:fixture,into:invalid); fatalError("Invalid time break restored") } catch {}
+        }
+        try JSONSerialization.data(withJSONObject:[legacyEntry]).write(to:fixtureEntry)
+        let idea: [String:Any] = ["id":thread,"text":"Sample","createdAt":"2026-12-06T23:05:00Z","archived":false]
+        for rows in [[idea,idea],[idea.merging(["text":" "]) { _,value in value }]] {
+            let damagedCatalog: [String:Any] = ["version":8,"journals":[["id":"personal","name":"Synthetic","ideas":rows]]]
+            try JSONSerialization.data(withJSONObject:damagedCatalog).write(to:fixture.appendingPathComponent("Virtue Backup.json"))
+            do { _ = try LibraryBackup.recover(from:fixture,into:invalid); fatalError("Invalid ideas restored") } catch {}
+            let remaining = try files.contentsOfDirectory(atPath:invalid.root.appendingPathComponent("Journals").path)
+            precondition(remaining.isEmpty && invalid.activeID == "personal","Rejected ideas left a partial restore")
+        }
+        print("PASS reversible journal archive, encrypted backups, charts, references, ideas, time breaks, saved conversations, songs, Photos, v1–v9 compatibility and atomic restore")
     }
 }

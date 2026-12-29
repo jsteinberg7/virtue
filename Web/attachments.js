@@ -191,6 +191,7 @@ function updateAttachmentButton(button, entry) {
     discardPhotoTiles(button);
     const visuals = items.filter(item => item?.type === 'image' || item?.type === 'video');
     const shown = visuals.slice(0,3);
+    button.toggleAttribute('data-has-attachments',count > 0);
     button.dataset.kind = shown.length ? 'thumbnails' : 'photos';
     const face = node('span',shown.length ? 'attachment-stack' : 'attachment-symbol');
     face.setAttribute('aria-hidden','true');

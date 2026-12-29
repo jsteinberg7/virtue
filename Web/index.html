@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="drawing.css">
 <link rel="stylesheet" href="reference-picker.css">
 <link rel="stylesheet" href="references.css">
+<link rel="stylesheet" href="ideas.css">
 </head><body>
 <aside id="journal-sidebar" aria-label="Journal sidebar">
     <div id="sidebar-heading">
@@ -40,6 +41,10 @@
     <button id="newEntry" data-tip="New entry" data-shortcut="new">
         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>
         New entry
+    </button>
+    <button id="ideas-sidebar" hidden data-tip="Ideas" data-shortcut="ideas">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 14c0-2-3-2.4-3-6.2a5.5 5.5 0 0 1 11 0c0 3.8-3 4.2-3 6.2Zm1 3h3"/></svg>
+        Ideas <span></span>
     </button>
     <nav id="index" aria-label="Journal entries"></nav>
     <div id="backup-notice" hidden>
@@ -83,6 +88,12 @@
         </button>
         <button id="insert-reference" type="button" role="menuitem" tabindex="-1" aria-label="Reference an entry" data-shortcut="reference">
             <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H4v14h3m6-14h3v14h-3M8 10h4m-2-2 2 2-2 2"/></svg>Entry reference…<kbd aria-hidden="true"></kbd>
+        </button>
+        <button id="insert-time-break" type="button" role="menuitem" tabindex="-1" data-shortcut="time-break">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>Time break<kbd></kbd>
+        </button>
+        <button id="insert-idea" type="button" role="menuitem" tabindex="-1" aria-label="Quote an idea" data-shortcut="ideas">
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 14c0-2-3-2.4-3-6.2a5.5 5.5 0 0 1 11 0c0 3.8-3 4.2-3 6.2Zm1 3h3"/></svg>Quote an idea<kbd></kbd>
         </button>
         <button id="song-add" type="button" role="menuitem" tabindex="-1" aria-label="Add song to entry" data-shortcut="song">
             <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.4 14.3V5.5l8-1.8v8.8M7.4 7.8l8-1.8"/><ellipse cx="5.3" cy="14.8" rx="2.1" ry="1.6"/><ellipse cx="13.3" cy="13" rx="2.1" ry="1.6"/></svg>Song for this entry<kbd aria-hidden="true"></kbd>
@@ -158,69 +169,107 @@
     <p id="entry-attachment-status" role="status"></p>
 </dialog>
 <dialog id="settings" aria-labelledby="settings-title">
-    <div class="settings-head">
+    <div class="settings-sidebar">
         <h2 id="settings-title">Settings</h2>
-        <button id="close-settings" type="button" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close settings"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+        <div class="settings-search"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 4.5 4.5"/></svg><input id="settings-query" type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off" spellcheck="false"></div>
+        <div id="settings-nav" role="navigation" aria-label="Settings sections">
+            <button type="button" data-category="general" aria-current="page">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h3m4 0h7M3 15h7m4 0h3"/><circle cx="8" cy="5" r="2"/><circle cx="12" cy="15" r="2"/></svg>General
+            </button>
+            <button type="button" data-category="writing">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4L14.5 2.5a2.1 2.1 0 0 1 3 3L7 16zm9-12 3 3m-4 9h6"/></svg>Writing
+            </button>
+            <button type="button" data-category="media">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="3"/><circle cx="7" cy="8" r="1.3"/><path d="m4 16 5-5 2 2 3-4 4 5"/></svg>Media
+            </button>
+            <button type="button" data-category="privacy">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v2"/></svg>Privacy
+            </button>
+            <button type="button" data-category="backups">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15H5a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6.8A3.6 3.6 0 0 1 15 15h-1m-4 2V9m-3 3 3-3 3 3"/></svg>Backups
+            </button>
+        </div>
     </div>
-    <div class="settings-search"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 4.5 4.5"/></svg><input id="settings-query" type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off" spellcheck="false"></div>
-    <div id="settings-list">
-        <section><h3>Appearance</h3>
-            <div class="settings-row" data-keywords="color colour theme dark mode light mode automatic macos system">
-                <span id="settings-theme-label">Color theme</span>
-                <div id="settings-theme" role="group" aria-labelledby="settings-theme-label">
-                    <label><input type="radio" name="settings-theme" value="system"><span>System</span></label>
-                    <label><input type="radio" name="settings-theme" value="light"><span>Light</span></label>
-                    <label><input type="radio" name="settings-theme" value="dark"><span>Dark</span></label>
+    <div class="settings-content">
+        <div class="settings-head">
+            <h2 id="settings-page-title">General</h2>
+            <button id="close-settings" type="button" data-tip="Close" aria-keyshortcuts="Escape" aria-label="Close settings"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+        </div>
+        <div id="settings-list">
+            <section data-category="general"><h3>Appearance</h3>
+                <div class="settings-row" data-keywords="color colour theme dark mode light mode automatic macos system">
+                    <span id="settings-theme-label">Color theme</span>
+                    <div id="settings-theme" role="group" aria-labelledby="settings-theme-label">
+                        <label><input type="radio" name="settings-theme" value="system"><span>System</span></label>
+                        <label><input type="radio" name="settings-theme" value="light"><span>Light</span></label>
+                        <label><input type="radio" name="settings-theme" value="dark"><span>Dark</span></label>
+                    </div>
                 </div>
-            </div>
-            <div class="settings-row" data-keywords="zoom font size text size scale magnification larger smaller reset">
-                <span id="settings-zoom-label">Zoom</span>
-                <div id="settings-zoom" role="group" aria-labelledby="settings-zoom-label">
-                    <button type="button" id="zoom-out" data-zoom="out" aria-label="Zoom out" data-tip="Zoom out" data-shortcut="zoom-out">−</button>
-                    <button type="button" id="zoom-reset" data-zoom="reset" aria-label="Zoom 100%. Reset zoom" data-tip="Reset zoom" data-shortcut="zoom-reset">100%</button>
-                    <button type="button" id="zoom-in" data-zoom="in" aria-label="Zoom in" data-tip="Zoom in" data-shortcut="zoom-in">+</button>
+                <div class="settings-row" data-keywords="zoom font size text size scale magnification larger smaller reset">
+                    <span id="settings-zoom-label">Zoom</span>
+                    <div id="settings-zoom" role="group" aria-labelledby="settings-zoom-label">
+                        <button type="button" id="zoom-out" data-zoom="out" aria-label="Zoom out" data-tip="Zoom out" data-shortcut="zoom-out">−</button>
+                        <button type="button" id="zoom-reset" data-zoom="reset" aria-label="Zoom 100%. Reset zoom" data-tip="Reset zoom" data-shortcut="zoom-reset">100%</button>
+                        <button type="button" id="zoom-in" data-zoom="in" aria-label="Zoom in" data-tip="Zoom in" data-shortcut="zoom-in">+</button>
+                    </div>
                 </div>
-            </div>
-        </section>
-        <section><h3>Editor</h3>
-            <div class="settings-row" data-keywords="keyboard shortcuts keybindings hotkeys customize remap commands"><span>Keyboard shortcuts</span><button id="settings-shortcuts" type="button" data-shortcut="keyboard-shortcuts">Customize…</button></div>
-            <label class="settings-row" data-keywords="indentation first line paragraphs"><span>Indent first line of paragraphs</span><input id="settings-indent" type="checkbox"></label>
-            <label class="settings-row" data-keywords="minimap overview map scroll navigation"><span>Show minimap</span><input id="settings-minimap" type="checkbox"></label>
-            <label class="settings-row" data-keywords="entry entries sidebar journal sort by date chronology chronological ascending descending"><span>Timeline order</span><select id="settings-timeline-order"><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
-            <label class="settings-row" data-keywords="word count words status footer"><span>Show word count</span><input id="settings-words" type="checkbox"></label>
-            <label class="settings-row" data-keywords="page count pages status footer"><span>Show estimated page count</span><input id="settings-pages" type="checkbox"></label>
-            <label class="settings-row settings-detail-row" data-keywords="wpm words per minute speed writing status footer"><span>Show live typing speed<small>Based on the last 30 seconds of typing. Five characters count as one word.</small></span><input id="settings-wpm" type="checkbox"></label>
-            <label class="settings-row" data-keywords="scope word page counts entry journal"><span>Count words and pages in</span><select id="settings-count-scope"><option value="entry">This entry</option><option value="journal">Whole journal</option></select></label>
-        </section>
-        <section><h3>Library</h3>
-            <label class="settings-row settings-detail-row" data-keywords="soundtrack music amazon spotify apple song play embedded player"><span>Show song players in entries<small>Viewing an entry with a song connects to its music service. Press Play to listen.</small></span><input type="checkbox" id="settings-entry-players"></label>
-            <label class="settings-row settings-detail-row" data-keywords="photos suggestions same day date pictures images media privacy"><span>Suggest photos from the entry date<small>Show photos taken that day when choosing attachments.</small></span><input type="checkbox" id="settings-photo-suggestions" checked></label>
-            <div class="settings-row" data-keywords="privacy security password protect encryption encrypt vault lock">
-                <span id="settings-protection"></span>
-                <div role="group" aria-labelledby="settings-protection">
-                    <button type="button" id="settings-change-password" data-storage="changePassword" hidden></button>
-                    <button type="button" id="settings-lock"></button>
+            </section>
+            <section data-category="general"><h3>Journal</h3>
+                <label class="settings-row" data-keywords="entry entries sidebar journal sort by date chronology chronological ascending descending"><span>Timeline order</span><select id="settings-timeline-order"><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+                <div class="settings-row" data-keywords="keyboard shortcuts keybindings hotkeys customize remap commands"><span>Keyboard shortcuts</span><button id="settings-shortcuts" type="button" data-shortcut="keyboard-shortcuts">Customize…</button></div>
+            </section>
+            <section data-category="writing"><h3>Editor</h3>
+                <label class="settings-row" data-keywords="indentation first line paragraphs"><span>Indent first lines</span><input id="settings-indent" type="checkbox"></label>
+                <label class="settings-row" data-keywords="minimap overview map scroll navigation"><span>Show minimap</span><input id="settings-minimap" type="checkbox"></label>
+            </section>
+            <section data-category="writing"><h3>Writing stats</h3>
+                <label class="settings-row" data-keywords="word count words status footer"><span>Word count</span><input id="settings-words" type="checkbox"></label>
+                <label class="settings-row" data-keywords="page count pages status footer"><span>Estimated page count</span><input id="settings-pages" type="checkbox"></label>
+                <label class="settings-row settings-detail-row" data-keywords="wpm words per minute speed writing status footer"><span>Live typing speed<small>Words per minute over the last 30 seconds.</small></span><input id="settings-wpm" type="checkbox"></label>
+                <label class="settings-row" data-keywords="scope word page counts entry journal"><span>Count words and pages in</span><select id="settings-count-scope"><option value="entry">This entry</option><option value="journal">Whole journal</option></select></label>
+            </section>
+            <section data-category="media"><h3>Photos and music</h3>
+                <label class="settings-row settings-detail-row" data-keywords="photos suggestions same day date pictures images media privacy"><span>Photo suggestions<small>When adding photos, suggest ones taken on the entry date.</small></span><input type="checkbox" id="settings-photo-suggestions" checked></label>
+                <label class="settings-row settings-detail-row" data-keywords="soundtrack music amazon spotify apple song play embedded player"><span>Show song players<small>Opening an entry with a song connects to its music service.</small></span><input type="checkbox" id="settings-entry-players"></label>
+            </section>
+            <section data-category="privacy"><h3>Library</h3>
+                <div class="settings-row" data-keywords="privacy security password protect encryption encrypt vault lock">
+                    <span id="settings-protection"></span>
+                    <div role="group" aria-labelledby="settings-protection">
+                        <button type="button" id="settings-change-password" data-storage="changePassword" hidden></button>
+                        <button type="button" id="settings-lock"></button>
+                    </div>
                 </div>
-            </div>
-            <label class="settings-row settings-detail-row" data-keywords="cli local agents command line automation tools privacy access"><span>Allow local agents<small id="local-agent-status">Agents on this Mac account can read and edit your unlocked journal.</small></span><input type="checkbox" id="local-agent-enabled"></label>
-            <div class="settings-row settings-detail-row" id="touch-id-row" data-keywords="touch id touchid fingerprint biometric biometrics unlock mac security privacy password">
-                <div><span>Unlock with Touch ID</span><small id="touch-id-status" role="status">Checking availability…</small></div>
-                <button type="button" id="touch-id-action" aria-describedby="touch-id-status" hidden></button>
-            </div>
-            <div class="settings-row settings-detail-row" id="automatic-backup-row" data-keywords="automatic backups back up icloud cloud drive offsite encrypted writing session restore recovery laptop">
-                <div><span id="backup-heading">Automatic iCloud backups</span><small id="automatic-backup-status" role="status">Checking backup settings…</small><small id="backup-local" hidden></small><small id="automatic-backup-last" hidden></small><small id="automatic-backup-upload" role="status" hidden></small></div>
-                <div class="backup-actions">
-                    <button type="button" id="automatic-backup-retry" data-auto-backup="retry" hidden>Retry</button>
-                    <button type="button" id="automatic-backup-setup" data-auto-backup="setup" hidden>Set up…</button>
-                    <button type="button" id="automatic-backup-reveal" data-auto-backup="reveal" hidden>Show in Finder</button>
-                    <button type="button" id="backup-all-settings" hidden>All settings</button>
-                    <button type="button" id="automatic-backup-disable" data-auto-backup="disable" hidden>Turn off</button>
+                <div class="settings-row settings-detail-row" id="touch-id-row" data-keywords="touch id touchid fingerprint biometric biometrics unlock mac security privacy password">
+                    <div><span>Unlock with Touch ID</span><small id="touch-id-status" role="status">Checking availability…</small></div>
+                    <button type="button" id="touch-id-action" aria-describedby="touch-id-status" hidden></button>
                 </div>
-            </div>
-            <div class="settings-row" data-keywords="backup back up export library journals media encrypted disk image"><span>Encrypted backup</span><button type="button" data-storage="backup">Back up…</button></div>
-            <div class="settings-row" data-keywords="restore recover import backup journals library"><span>Restore from backup</span><button type="button" data-storage="restore">Restore…</button></div>
-        </section>
-        <p id="settings-empty" role="status" hidden>No matching settings.</p>
+            </section>
+            <section data-category="privacy"><h3>Access</h3>
+                <div class="settings-row settings-detail-row" data-keywords="iphone phone capture ideas pair pairing mobile disconnect">
+                    <div><span>Virtue Ideas on iPhone</span><small id="settings-phone-status"></small></div>
+                    <button type="button" id="settings-phone" aria-describedby="settings-phone-status">Pair iPhone…</button>
+                </div>
+                <label class="settings-row settings-detail-row" data-keywords="cli local agents command line automation tools privacy access"><span>Allow local agents<small id="local-agent-status">Agents on this Mac account can read and edit your unlocked journal.</small></span><input type="checkbox" id="local-agent-enabled"></label>
+            </section>
+            <section data-category="backups"><h3>Automatic</h3>
+                <div class="settings-row settings-detail-row" id="automatic-backup-row" data-keywords="automatic backups back up icloud cloud drive offsite encrypted writing session restore recovery laptop">
+                    <div><span id="backup-heading">Automatic iCloud backups</span><small id="automatic-backup-status" role="status">Checking backup settings…</small><small id="backup-local" hidden></small><small id="automatic-backup-last" hidden></small><small id="automatic-backup-upload" role="status" hidden></small></div>
+                    <div class="backup-actions">
+                        <button type="button" id="automatic-backup-retry" data-auto-backup="retry" hidden>Retry</button>
+                        <button type="button" id="automatic-backup-setup" data-auto-backup="setup" hidden>Set up…</button>
+                        <button type="button" id="automatic-backup-reveal" data-auto-backup="reveal" hidden>Show in Finder</button>
+                        <button type="button" id="backup-all-settings" hidden>All settings</button>
+                        <button type="button" id="automatic-backup-disable" data-auto-backup="disable" hidden>Turn off</button>
+                    </div>
+                </div>
+            </section>
+            <section data-category="backups"><h3>Manual</h3>
+                <div class="settings-row" data-keywords="backup back up export library journals media encrypted disk image"><span>Encrypted backup</span><button type="button" data-storage="backup">Back up…</button></div>
+                <div class="settings-row" data-keywords="restore recover import backup journals library"><span>Restore from backup</span><button type="button" data-storage="restore">Restore…</button></div>
+            </section>
+            <p id="settings-empty" role="status" hidden>No matching settings.</p>
+        </div>
     </div>
 </dialog>
 <dialog id="shortcut-dialog" aria-labelledby="shortcut-title">
@@ -376,26 +425,108 @@
             <label for="journal-name">Journal name</label>
             <input id="journal-name" autocomplete="off" aria-describedby="journal-error">
         </div>
-        <div id="journal-privacy" hidden>
-            <label>
-                <input type="checkbox" id="journal-encrypt" checked>
-                <span>Encrypt journals on this Mac
-                    <small id="journal-encrypt-detail"></small>
-                </span>
-            </label>
-            <label id="journal-touch-id-row" hidden>
-                <input type="checkbox" id="journal-touch-id" disabled>
-                <span>Unlock with Touch ID
-                    <small>Use your fingerprint on this Mac. You’ll still need your library password for recovery.</small>
-                </span>
-            </label>
-            <label>
-                <input type="checkbox" id="journal-backup">
-                <span>Back up automatically to iCloud Drive
-                    <small id="journal-backup-detail"></small>
-                </span>
-            </label>
-        </div>
+        <section id="journal-privacy" hidden aria-labelledby="journal-question">
+            <div class="setup-navigation">
+                <button id="journal-previous" type="button" aria-label="Back">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
+                </button>
+                <div id="journal-progress" role="group"></div>
+            </div>
+            <svg class="setup-art" viewBox="0 0 400 176" aria-hidden="true">
+                <defs>
+                    <linearGradient id="setup-iris" x2=".82" y2="1">
+                        <stop stop-color="#d9d6ff"/><stop offset=".5" stop-color="#a19ae6"/><stop offset="1" stop-color="#7168bc"/>
+                    </linearGradient>
+                    <linearGradient id="setup-steel" x2=".25" y2="1">
+                        <stop stop-color="#fafaff"/><stop offset=".44" stop-color="#8989a9"/><stop offset=".7" stop-color="#ecebff"/><stop offset="1" stop-color="#77778b"/>
+                    </linearGradient>
+                    <linearGradient id="setup-night" x2=".38" y2="1">
+                        <stop stop-color="#49485f"/><stop offset="1" stop-color="#171721"/>
+                    </linearGradient>
+                    <linearGradient id="setup-gold" x2=".33" y2="1">
+                        <stop stop-color="#fff1c8"/><stop offset="1" stop-color="#efb05e"/>
+                    </linearGradient>
+                    <linearGradient id="setup-cloud" x2=".2" y2="1">
+                        <stop stop-color="#f3fbff"/><stop offset=".62" stop-color="#b9d8ff"/><stop offset="1" stop-color="#739fee"/>
+                    </linearGradient>
+                    <path id="setup-star" d="M0-9Q1-1 9 0Q1 1 0 9Q-1 1-9 0Q-1-1 0-9"/>
+                </defs>
+                <g fill="none" stroke="currentColor">
+                    <ellipse cx="200" cy="90" rx="160" ry="43" opacity=".15" transform="rotate(-13 200 90)" stroke-dasharray="2 5"/>
+                    <ellipse cx="200" cy="90" rx="122" ry="53" opacity=".09" transform="rotate(16 200 90)"/>
+                </g>
+                <g fill="currentColor">
+                    <use href="#setup-star" x="90" y="62"/><use href="#setup-star" x="303" y="111"/>
+                    <use href="#setup-star" transform="translate(312 32) scale(.52)"/>
+                    <use href="#setup-star" transform="translate(121 132) scale(.55)"/>
+                    <circle cx="48" cy="100" r="1.8"/><circle cx="132" cy="29" r="1.4"/>
+                    <circle cx="266" cy="134" r="1.3"/><circle cx="355" cy="75" r="1.6"/>
+                </g>
+                <g class="setup-object" id="setup-book">
+                    <g transform="rotate(-11 192 90)">
+                        <rect x="149" y="31" width="90" height="116" rx="10" fill="#504689"/>
+                        <rect x="154" y="121" width="82" height="22" rx="6" fill="#fffdf7"/>
+                        <path d="M161 139h75" stroke="#dad5ed" stroke-width="1.6"/>
+                        <path d="M176 135v20l6-5 6 5v-20" fill="#e89858"/>
+                        <rect x="149" y="24" width="90" height="111" rx="9" fill="url(#setup-iris)" stroke="#e2e0ff"/>
+                        <path d="M162 25v109" stroke="#5a53a5" opacity=".55" stroke-width="2"/>
+                        <path d="M165 25v109" stroke="#e1dcff" opacity=".7"/>
+                        <g fill="white">
+                            <use href="#setup-star" transform="translate(205 61) scale(1.4)"/>
+                            <use href="#setup-star" transform="translate(186 77) scale(.6)"/>
+                            <use href="#setup-star" transform="translate(184 50) scale(.37)"/>
+                        </g>
+                    </g>
+                    <path d="M218 109V95a15 15 0 0 1 30 0v14" stroke="#574467" stroke-width="10" fill="none"/>
+                    <path d="M218 109V95a15 15 0 0 1 30 0v14" stroke="url(#setup-steel)" stroke-width="7" fill="none"/>
+                    <rect x="207" y="103" width="52" height="43" rx="10" fill="#ad6d42"/>
+                    <rect x="207" y="101" width="52" height="42" rx="10" fill="url(#setup-gold)" stroke="#fff1ca"/>
+                    <path d="M231 123a5 5 0 1 1 4 0l1 7h-6Z" fill="#77442e"/>
+                </g>
+                <g class="setup-object" id="setup-finger">
+                    <rect x="141" y="31" width="118" height="118" rx="29" fill="url(#setup-steel)"/>
+                    <rect x="141" y="26" width="118" height="118" rx="29" fill="url(#setup-night)" stroke="url(#setup-steel)" stroke-width="2"/>
+                    <circle cx="200" cy="85" r="47" fill="#13141e" stroke="#585967"/>
+                    <g fill="none" stroke="#e5c1ff" stroke-width="3.3" stroke-linecap="round">
+                        <path d="M176 66q22-23 46-3M170 83q0-5 2-9M230 88q0-11-4-18M168 95l1-4"/>
+                        <path d="M174 101q3-5 3-15c0-32 46-32 46-1q0 8 5 12"/>
+                        <path d="M180 107q4-9 4-21 0-10 8-15M199 69q17 0 17 17 0 11 7 18"/>
+                        <path d="M186 112q5-13 5-22M191 83c3-10 18-9 18 3q0 14 9 24M200 84q0 18 11 30M199 100q-1 9-6 15M201 116l2-6"/>
+                    </g>
+                </g>
+                <g class="setup-object" id="setup-backup">
+                    <path d="M149 123a31 31 0 0 1 1-62 45 45 0 0 1 85-1 32 32 0 1 1 14 63Z" fill="url(#setup-cloud)" stroke="#e3f4ff" stroke-width="1.5"/>
+                    <path d="M153 123h96" stroke="#6f94db" stroke-width="2"/>
+                    <circle cx="200" cy="114" r="32" fill="#4d6dbc" stroke="#d9e9ff" stroke-width="2"/>
+                    <path d="M200 131V98m-13 13 13-13 13 13" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+                </g>
+                <g class="setup-object" id="setup-phone">
+                    <g transform="rotate(-9 188 85)">
+                        <rect x="154" y="15" width="72" height="143" rx="17" fill="url(#setup-night)" stroke="url(#setup-steel)" stroke-width="3"/>
+                        <rect x="158" y="19" width="64" height="135" rx="13" fill="url(#setup-iris)"/>
+                        <rect x="178" y="23" width="24" height="7" rx="4" fill="#181825"/>
+                        <rect x="177" y="148" width="26" height="2" rx="1" fill="white"/>
+                        <path d="M170 113h40m-40 7h23" stroke="#e6e3ff" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+                    <g transform="rotate(8 228 78)">
+                        <rect x="180" y="54" width="99" height="54" rx="12" fill="#312b5933"/>
+                        <rect x="180" y="51" width="99" height="54" rx="12" fill="#fcfbff" stroke="#dad8f8"/>
+                        <rect x="190" y="65" width="26" height="26" rx="7" fill="url(#setup-night)"/>
+                        <use href="#setup-star" transform="translate(206 75) scale(.63)" fill="white"/>
+                        <use href="#setup-star" transform="translate(198 82) scale(.3)" fill="white"/>
+                        <path d="M225 73h39m-39 10h25" stroke="#9693b8" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </g>
+            </svg>
+            <div class="setup-copy" aria-live="polite" aria-atomic="true">
+                <h2 id="journal-question"></h2>
+                <p id="journal-detail"></p>
+            </div>
+            <div class="setup-answers" role="group" aria-labelledby="journal-question" aria-describedby="journal-detail">
+                <button type="button" id="journal-yes"></button>
+                <button type="button" id="journal-no"></button>
+            </div>
+        </section>
         <div id="journal-actions" class="journal-form-actions" hidden>
             <button id="journal-back" type="button">Back</button>
             <button id="journal-continue" type="submit">Create journal</button>
@@ -442,7 +573,7 @@
 </div>
 <div id="bookmark-status" role="status"></div>
 <dialog id="bookmark-dialog" aria-labelledby="bookmark-title">
-    <header><h2 id="bookmark-title">Saved</h2><button id="bookmark-close" aria-label="Close Saved" data-tip="Close" aria-keyshortcuts="Escape">×</button></header>
+    <header><h2 id="bookmark-title">Saved</h2><button id="ideas-toggle" type="button" data-tip="Ideas" data-shortcut="ideas">Ideas</button><button id="bookmark-close" aria-label="Close Saved" data-tip="Close" aria-keyshortcuts="Escape">×</button></header>
     <div id="bookmark-browser">
         <div class="bookmark-filters">
             <input type="search" id="bookmark-query" placeholder="Search saved passages…" aria-label="Search saved passages">
@@ -456,6 +587,24 @@
         </div>
         <div id="bookmark-list"></div><p id="bookmark-empty" hidden></p>
     </div>
+    <section id="ideas-panel" hidden>
+        <form id="idea-form">
+            <textarea id="idea-input" rows="2" maxlength="4000" autocomplete="off" placeholder="What do you want to write about?" aria-label="New idea"></textarea>
+            <button id="idea-add" type="submit" aria-label="Save idea" data-tip="Save idea" disabled>↑</button>
+        </form>
+        <div id="idea-filters">
+            <button id="idea-waiting" type="button" aria-pressed="true">To write</button>
+            <button id="idea-history" type="button" aria-pressed="false">History</button>
+            <input id="idea-search" type="search" autocomplete="off" placeholder="Search ideas" aria-label="Search ideas">
+        </div>
+        <div id="idea-list"></div>
+        <div id="idea-footer">
+            <button type="button" id="idea-phone">Pair iPhone…</button>
+            <button type="button" id="idea-archive" hidden>Archive</button>
+            <button type="button" id="idea-quote" hidden>Quote here</button>
+            <button type="button" id="idea-write" hidden>New entry</button>
+        </div>
+    </section>
     <form id="revisit-form" hidden>
         <blockquote id="revisit-excerpt"></blockquote>
         <label for="revisit-question">Question <span>(optional)</span></label>
@@ -504,6 +653,8 @@
 <script src="tables.js"></script>
 <script src="charts.js"></script>
 <script src="counts.js"></script><script src="quotes.js"></script><script src="import-dates.js"></script><script src="journals.js"></script><script src="journal-management.js"></script><script src="focus.js"></script><script src="bookmarks.js"></script><script src="writing-times.js"></script><script src="attachments.js"></script><script src="photo-gallery.js"></script><script src="minimap.js"></script><script src="reference-picker.js"></script>
+<script src="time-breaks.js"></script>
+<script src="ideas.js"></script>
 <script src="references.js"></script>
 <script src="list-passages.js"></script>
 <script src="chat-links.js"></script>

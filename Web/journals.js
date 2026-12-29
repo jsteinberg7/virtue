@@ -27,6 +27,7 @@ function loadJournal(state, data) {
     if (journalDialog.open) journalDialog.close();
     // Swift loads a fresh page per journal to clear the prior undo stack and chat.
     start(data === null && journalId !== 'personal' ? [] : data);
+    resetIdeas();
     if (!initialBackupStatusRequested) {
         initialBackupStatusRequested = true;
         post({op:'autoBackup',action:'status'});
@@ -128,7 +129,9 @@ function showOnboarding(state) {
     if (journalId) return;
     document.documentElement.classList.add('onboarding');
     const firstVisit = !onboarding;
-    onboarding ??= {path:null};
+    onboarding ??= {path:null, choices:{}};
+    onboarding.protected = state.protected === true;
+    onboarding.hasBackup = state.backup === true;
     onboarding.touchIDAvailable = state.touchIDAvailable === true;
     journalChangePending = false;
     journalDialog.removeAttribute('aria-busy');
@@ -138,49 +141,113 @@ function showOnboarding(state) {
     el('journal-form').hidden = false;
     el('journal-form').inert = false;
     el('journal-continue').textContent = 'Continue';
-    const encrypt = el('journal-encrypt'), backup = el('journal-backup');
-    encrypt.disabled = state.protected;
-    backup.disabled = state.backup;
-    if (state.protected) encrypt.checked = true;
-    if (state.backup) backup.checked = true;
     if (firstVisit) showJournalStep('intro','journal-start');
     else if (onboarding.path) showPrivacyStep(onboarding.path);
     else showJournalStep('paths','journal-import');
     if (state.error) journalError(state.error);
 }
 
-function updatePrivacyOptions() {
-    const encrypted = el('journal-encrypt').checked;
-    const showTouchID = encrypted && onboarding.touchIDAvailable;
-    el('journal-touch-id-row').hidden = !showTouchID;
-    el('journal-touch-id').disabled = !showTouchID;
-    el('journal-backup-detail').textContent = el('journal-backup').disabled ? 'Encrypted backups are on.' :
-        encrypted ? 'Your library password also unlocks backups. Keep it somewhere you can access on another device.' :
-        'You’ll set a password for backups. Your library on this Mac will stay unencrypted.';
+// Choices are a draft until the last answer. A native retry may have already
+// encrypted the library, even if the user canceled the document picker.
+function privacySteps() {
+    const {protected:secured, hasBackup, touchIDAvailable, choices} = onboarding;
+    const encrypted = secured || choices.encrypt !== false;
+    const steps = [];
+    if (!secured) {
+        steps.push('encrypt');
+        if (encrypted && touchIDAvailable) steps.push('touchID');
+    }
+    if (!hasBackup) steps.push('backup');
+    if (encrypted) steps.push('pairPhone');
+    return steps;
 }
-el('journal-encrypt').onchange = updatePrivacyOptions;
 
-function showPrivacyStep(path) {
-    onboarding.path = path;
-    const encrypt = el('journal-encrypt');
-    el('journal-encrypt-detail').textContent = encrypt.disabled ? 'Your library is encrypted.' :
-        path === 'import' ? 'Recommended. You’ll set a password before importing. Encryption stays on if you cancel the import.' :
-        'Recommended. You’ll choose a password to unlock your library.';
-    updatePrivacyOptions();
-    const first = el('journal-privacy').querySelector('input:enabled');
-    showJournalStep('privacy',first?.id || 'journal-continue');
+function privacyPrompt(step) {
+    switch (step) {
+    case 'encrypt':
+        return ['Keep your writing private',
+            onboarding.path === 'import'
+                ? 'Choose a password to encrypt your journals on this Mac. Encryption stays on even if you cancel the import.'
+                : 'Protect every journal on this Mac with one password. Keep it safe. Virtue can’t recover it for you.',
+            'Encrypt my journals', 'Continue without encryption'];
+    case 'touchID':
+        return ['Unlock with Touch ID',
+            'Use your fingerprint to open Virtue on this Mac. Your password still works whenever you need it.',
+            'Use Touch ID', 'Use password only'];
+    case 'backup':
+        return ['Back up to iCloud Drive',
+            onboarding.protected || onboarding.choices.encrypt
+                ? 'Automatically save an encrypted copy after you write. Your library password unlocks it on a new Mac.'
+                : 'Set a password for backups. Virtue saves an encrypted copy after you write. Journals on this Mac stay unencrypted.',
+            'Turn on backups', 'Not now'];
+    case 'pairPhone':
+        return ['Capture ideas on iPhone',
+            'After setup, scan a code with Virtue Ideas to send encrypted notes to this journal via iCloud Drive.',
+            'Pair my iPhone', 'Not now'];
+    }
 }
+
+function showPrivacyStep(path, index = 0) {
+    if (journalChangePending) return;
+    onboarding.path = path;
+    const steps = privacySteps(), step = steps[index];
+    const [title, description, yes, no] = privacyPrompt(step);
+    const panel = el('journal-privacy');
+    panel.dataset.step = step;
+    el('journal-question').textContent = title;
+    el('journal-detail').textContent = description;
+    el('journal-yes').textContent = yes;
+    el('journal-no').textContent = no;
+    const progress = el('journal-progress');
+    progress.setAttribute('aria-label', 'Step ' + (index + 1) + ' of ' + steps.length);
+    progress.replaceChildren(...steps.map(key => {
+        const dot = document.createElement('span');
+        if (key === step) dot.setAttribute('aria-current','step');
+        return dot;
+    }));
+    progress.hidden = steps.length === 1;
+    const chosen = onboarding.choices[step] ?? (step === 'encrypt');
+    showJournalStep('privacy',chosen ? 'journal-yes' : 'journal-no');
+}
+
+function choosePrivacy(value, event) {
+    if (!onboarding?.path || journalChangePending || el('journal-privacy').hidden || event.detail > 1) return;
+    const {choices, path, protected:secured, hasBackup, touchIDAvailable} = onboarding;
+    const step = el('journal-privacy').dataset.step;
+    choices[step] = value;
+    const steps = privacySteps(), index = steps.indexOf(step);
+    if (index + 1 < steps.length) return showPrivacyStep(path,index + 1);
+
+    clearJournalError();
+    journalChangePending = true;
+    journalDialog.setAttribute('aria-busy','true');
+    el('journal-form').inert = true;
+    const encrypt = secured || choices.encrypt === true;
+    event.currentTarget.textContent = encrypt && !secured ? 'Setting up encryption…' :
+        path === 'import' ? 'Preparing import…' : 'Creating journal…';
+    post({op:'onboarding',path,name:path === 'blank' ? el('journal-name').value.trim() : '',
+        encrypt, touchID:encrypt && !secured && touchIDAvailable && choices.touchID === true,
+        backup:hasBackup || choices.backup === true, pairPhone:encrypt && choices.pairPhone === true});
+}
+el('journal-yes').onclick = event => choosePrivacy(true,event);
+el('journal-no').onclick = event => choosePrivacy(false,event);
+el('journal-previous').onclick = () => {
+    if (!onboarding?.path || journalChangePending) return;
+    const index = privacySteps().indexOf(el('journal-privacy').dataset.step);
+    if (index > 0) showPrivacyStep(onboarding.path,index - 1);
+    else el('journal-back').click();
+};
 
 function showJournalStep(step, focus) {
     if (journalChangePending) return;
     clearJournalError();
     el('journal-intro').hidden = step !== 'intro';
-    el('journal-form-title').parentElement.hidden = step === 'intro';
+    el('journal-form-title').parentElement.hidden = step === 'intro' || step === 'privacy';
     el('journal-paths').hidden = step !== 'paths';
     el('journal-naming').hidden = step !== 'naming';
     el('journal-privacy').hidden = step !== 'privacy';
-    el('journal-actions').hidden = step === 'paths' || step === 'intro';
-    const title = onboarding ? {intro:'Welcome to Virtue',paths:'Choose how to start',naming:'Name your journal',privacy:'Privacy and backups'}[step] : 'New journal';
+    el('journal-actions').hidden = step !== 'naming';
+    const title = onboarding ? {intro:'Welcome to Virtue',paths:'Choose how to start',naming:'Name your journal',privacy:el('journal-question').textContent}[step] : 'New journal';
     el('journal-form-title').textContent = title;
     presentJournalDialog(title);
     el(focus).focus();
@@ -227,19 +294,6 @@ el('journal-form').onsubmit = event => {
     event.preventDefault();
     if (journalChangePending || el('journal-actions').hidden) return;
     const name = el('journal-name').value.trim();
-    if (onboarding?.path) {
-        clearJournalError();
-        journalChangePending = true;
-        journalDialog.setAttribute('aria-busy','true');
-        el('journal-form').inert = true;
-        const path = onboarding.path;
-        el('journal-continue').textContent = el('journal-encrypt').checked && !el('journal-encrypt').disabled
-            ? 'Setting up encryption…' : path === 'import' ? 'Preparing import…' : 'Creating journal…';
-        const touchID = el('journal-touch-id');
-        post({op:'onboarding',path,name:path === 'blank' ? name : '',
-            encrypt:el('journal-encrypt').checked,touchID:!touchID.disabled && touchID.checked,backup:el('journal-backup').checked});
-        return;
-    }
     if (!name) {
         journalError('Enter a journal name.');
         return;
@@ -263,6 +317,7 @@ function cancelJournalDialog(event) {
     if (journalChangePending || closeJournalActions()) return;
     if (!el('journal-form').hidden) {
         if (!el('journal-intro').hidden) el('journal-start').focus();
+        else if (!el('journal-privacy').hidden) el('journal-previous').click();
         else if (el('journal-paths').hidden) el('journal-back').click();
         else if (onboarding) el('journal-import').focus();
         else if (newJournalFromPicker) showJournalPicker();

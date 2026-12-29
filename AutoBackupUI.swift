@@ -102,6 +102,7 @@ extension App {
             "upload": backupUploadProbe.status.rawValue,
             "uploadWarning": backupUploadProbe.unresolvedFailure,
             "checkingUpload": backupUploadProbe.checking,
+            "confirmingUpload": backupUploadProbe.confirmingFailure,
             "error": failure?.message as Any? ?? NSNull(),
             "uploadError": backupUploadProbe.problem?.message as Any? ?? NSNull(),
             "recoveryAction": recovery?.action.rawValue as Any? ?? NSNull()
@@ -189,6 +190,7 @@ extension App {
         sessionBackups?.setActive(true)
         touchIDUnlock.checkForeground()
         retryPhotosOnActivation()
+        receiveIdeas()
     }
 
     /// A normal save, import/restore barrier, or closing snapshot may observe the same edit.

@@ -4,7 +4,6 @@
     color:var(--muted); font-size:11px; line-height:14px; font-variant-numeric:tabular-nums;
 }
 .entry-attachments .icon, .entry-songs .icon { width:15px; height:15px; }
-.focus-mode .entry-attachments, .focus-mode .entry-songs { display:none; }
 .entry-attachments[data-kind="thumbnails"] { gap:5px; padding:3px 5px; min-height:32px; border-radius:6px; }
 .attachment-stack { display:inline-flex; align-items:center; padding-inline:2px; }
 .attachment-thumb {

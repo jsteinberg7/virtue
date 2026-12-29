@@ -28,6 +28,7 @@ extension App {
     private var source: Source?
     private(set) var requestBackup = false
     private(set) var requestTouchID = false
+    private var requestPhone = false
 
     init(app:App) throws {
         guard let url = Bundle.main.url(forResource:"index", withExtension:"html", subdirectory:"Web") else {
@@ -58,6 +59,7 @@ extension App {
 
     func dispose() {
         guard app.onboarding === self else { return }
+        app.stopIdeaDelivery()
         view.navigationDelegate = nil
         view.configuration.userContentController.removeScriptMessageHandler(forName:"journal")
         view.stopLoading()
@@ -106,6 +108,7 @@ extension App {
             default: return
             }
             requestTouchID = encrypt && !vault.protected && data["touchID"] as? Bool == true
+            requestPhone = (encrypt || vault.protected) && data["pairPhone"] as? Bool == true
             requestBackup = backup && !app.automaticBackupSetup.isEnabled
             if !requestBackup && !app.automaticBackupSetup.isEnabled { vault.forgetBackupCredential() }
             if !vault.protected {
@@ -139,6 +142,20 @@ extension App {
     }
 
     private func complete() {
+        // Pair only after the journal exists. Wait for the sheet to close
+        // before presenting backup setup in the editor.
+        let journal = app.library.activeID
+        if requestPhone, vault.protected, vault.accessible, !journal.isEmpty {
+            requestPhone = false
+            app.ideaReceiver.pair(for:journal, root:app.library.root, window:app.window, onboarding:true) { [weak self] in
+                guard let self, self.app.onboarding === self, vault.accessible,
+                      self.app.library?.activeID == journal else { return }
+                self.openJournal()
+            }
+        } else { openJournal() }
+    }
+
+    private func openJournal() {
         app.editorDefaults.set(true,forKey:"autoBackupOfferDismissed")
         app.setupBackupOnOpen = requestBackup
         app.sessionBackups?.changed()

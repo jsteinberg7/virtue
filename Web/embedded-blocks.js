@@ -67,3 +67,26 @@ function insertEmbeddedBlocks(entry,following,blocks,selection,focusEditor=true)
     if (!focusEditor && previous?.isConnected) previous.focus({preventScroll:true});
     flushJournalSave();
 }
+
+function removeEmbeddedBlock(entry,block,card) {
+    const slot = entry.blocks.indexOf(block);
+    if (slot<0 || !card.isConnected) return;
+    const marker = document.createComment('');
+    function remove() {
+        const index = entry.blocks.indexOf(block);
+        if (index<0) return;
+        const host = section(entry.id)?.querySelector('[data-block="'+CSS.escape(block.id)+'"]');
+        if (!host) return;
+        host.replaceWith(marker);
+        entry.blocks.splice(index,1);
+        save();
+    }
+    function undo() {
+        if (!marker.isConnected) return;
+        entry.blocks.splice(slot,0,block);
+        marker.replaceWith(renderEntryBlock(entry,block));
+        save();
+    }
+    if (!performUndoableEdit(undo,remove,()=>marker.remove())) remove();
+    flushJournalSave();
+}

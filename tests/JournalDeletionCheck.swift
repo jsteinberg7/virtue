@@ -92,6 +92,40 @@ import Foundation
         let chats = try library.conversations(in:"personal")
         precondition(contents == original && chats.first?["id"] == thread)
         try library.rename("personal",to:"Personal")
+        let phone = JournalLibrary(root:root)
+        try phone.loadExisting()
+        let ideaID = UUID().uuidString.lowercased(), otherIdea = UUID().uuidString.lowercased()
+        let instant = "2026-03-15T02:00:00.123Z"
+        let inserted = try phone.captureIdea(id:ideaID,text:"  Wind bells  ",createdAt:instant,in:"personal")
+        try library.captureIdea(id:otherIdea,text:"Rain",createdAt:"2026-03-15T04:00:00+02:00",in:"personal")
+        try library.setIdeaArchived(id:ideaID,archived:true,in:"personal")
+        let duplicate = try phone.captureIdea(id:ideaID,text:"Wind bells",createdAt:instant,in:"personal")
+        let unchanged = try phone.setIdeaArchived(id:ideaID,archived:true,in:"personal")
+        let savedIdeas = try phone.ideas(in:"personal"), unrelated = try library.ideas(in:"business")
+        precondition(inserted && !duplicate && !unchanged && unrelated.isEmpty && savedIdeas.count == 2)
+        precondition(savedIdeas[0]["id"] as? String == otherIdea && savedIdeas[1]["text"] as? String == "Wind bells" &&
+            savedIdeas[1]["archived"] as? Bool == true && savedIdeas[1]["createdAt"] as? String == instant)
+        let catalogBytes = try JSONSerialization.data(withJSONObject:library.catalog)
+        precondition(!String(decoding:catalogBytes,as:UTF8.self).contains("Wind bells"))
+        reject { try phone.captureIdea(id:ideaID,text:"Unexpected",createdAt:instant,in:"personal") }
+        reject { try library.setIdeaArchived(id:ideaID,archived:true,in:"business") }
+        reject { try library.captureIdea(id:ideaID,text:"Valid",createdAt:instant,in:"../outside") }
+        for (id,text,at) in [("unknown","Sample",instant),(ideaID,"  ",instant),(ideaID,"Hi","bad"),
+                             (ideaID,"Hi","2026-02-31T00:00:00Z"),(ideaID,"Hi","2026-12-29T26:10:05Z"),
+                             (ideaID,"Hi",instant + "other"),(ideaID,String(repeating:"💡",count:2001),instant)] {
+            reject { try library.captureIdea(id:id,text:text,createdAt:at,in:"business") }
+        }
+        let businessIdeas = file("Journals/business.ideas.json")
+        try fm.createSymbolicLink(at:businessIdeas,withDestinationURL:file("Journals/personal.ideas.json"))
+        reject { _ = try library.ideas(in:"business") }
+        reject { try library.captureIdea(id:ideaID,text:"Valid",createdAt:instant,in:"business") }
+        try fm.removeItem(at:businessIdeas)
+        try Data("invalid".utf8).write(to:businessIdeas)
+        reject { try library.captureIdea(id:ideaID,text:"Sample",createdAt:instant,in:"business") }
+        let retained = try Data(contentsOf:businessIdeas)
+        precondition(retained == Data("invalid".utf8))
+        try fm.removeItem(at:businessIdeas)
+        try Data("key fixture".utf8).write(to:file(".virtue-ideas-personal.key"))
         try library.create("Other")
         let other = library.activeID
         try library.writeEditorSnapshot(#"[{"blocks":[{"type":"media","items":[{"src":"../media/other.jpg"}]}]}]"#,for:other)
@@ -104,6 +138,8 @@ import Foundation
         reject { try library.create("archive") }
         reject { try library.deleteArchived("personal",confirmedName:"Personal") }
         try library.archive("personal")
+        reject { _ = try library.ideas(in:"personal") }
+        reject { try phone.setIdeaArchived(id:ideaID,archived:false,in:"personal") }
         reject { try library.deleteArchived("personal",confirmedName:"Other") }
         reject { try library.deleteArchived("../entries",confirmedName:"Personal") }
         reject { try library.deleteArchived("business",confirmedName:"Business") }
@@ -120,6 +156,8 @@ import Foundation
         try fm.moveItem(at:file("outside"),to:file("media"))
         try library.deleteArchived("personal",confirmedName:"Personal")
         precondition(!exists("entries.json") && !exists("Conversations/personal"))
+        reject { try phone.captureIdea(id:ideaID,text:"Wind bells",createdAt:instant,in:"personal") }
+        precondition(!exists("Journals/personal.ideas.json") && !exists(".virtue-ideas-personal.key"))
         precondition(!exists("media/one.jpg") && !exists("media/two.png") && !exists("media/chart.png"))
         precondition(exists("media/other.jpg") && exists("media/shared.mov") && exists("media/unrelated.wav"))
         let reopened = JournalLibrary(root:root)

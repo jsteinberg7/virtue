@@ -11,6 +11,7 @@ enum LibraryBackup {
         let id, name: String
         let conversations: [String]?
         let archived: Bool?
+        let ideas: [JournalLibrary.Idea]?
     }
     private struct Contents: Codable { let version: Int; let journals: [Journal] }
     private static let manifest = "Virtue Backup.json"
@@ -31,6 +32,17 @@ enum LibraryBackup {
             throw issue("A journal attachment has an invalid filename.")
         }
         return name
+    }
+    private static func validateTimeBreak(_ block: [String:Any]) throws {
+        guard let id = block["id"] as? String, UUID(uuidString:id) != nil,
+              let at = block["at"] as? String, at.utf8.count <= 25,
+              at.range(of:#"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)\z"#, options:.regularExpression) != nil
+        else { throw issue("A time break has invalid data.") }
+        // Check the original wall time so impossible dates cannot silently roll over.
+        let wallTime = String(at.prefix(19)) + "Z"
+        guard (try? Date(wallTime, strategy:.iso8601).ISO8601Format()) == wallTime else {
+            throw issue("A time break has an invalid date.")
+        }
     }
     private static func validateReference(_ block: [String:Any]) throws {
         // Entry and field IDs survive restore. A deleted target is still a valid link.
@@ -163,6 +175,11 @@ enum LibraryBackup {
                 }
                 guard var blocks = entries[e]["blocks"] as? [[String:Any]] else { throw issue("An entry could not be read.") }
                 for b in blocks.indices {
+                    if blocks[b]["type"] as? String == "timeBreak" {
+                        try validateTimeBreak(blocks[b])
+                        archiveVersion = max(archiveVersion,9)
+                        continue
+                    }
                     if blocks[b]["type"] as? String == "reference" {
                         try validateReference(blocks[b])
                         archiveVersion = max(archiveVersion,7)
@@ -199,7 +216,10 @@ enum LibraryBackup {
                     ids.append(thread)
                 }
             }
-            return Journal(id:id, name:row.name, conversations:ids.isEmpty ? nil : ids, archived:row.archived)
+            let ideas = try library.storedIdeas(in:id)
+            if !ideas.isEmpty { archiveVersion = max(archiveVersion,8) }
+            return Journal(id:id, name:row.name, conversations:ids.isEmpty ? nil : ids, archived:row.archived,
+                           ideas:ideas.isEmpty ? nil : ideas)
         }
         try JSONEncoder().encode(Contents(version:archiveVersion, journals:journals)).write(to: stage.appendingPathComponent(manifest))
         let temp = destination.deletingLastPathComponent().appendingPathComponent(".virtue-" + UUID().uuidString + ".dmg")
@@ -216,7 +236,7 @@ enum LibraryBackup {
     static func recover(from mounted: URL, into library: JournalLibrary) throws -> Int {
         let catalog = try JSONDecoder().decode(Contents.self, from:Data(contentsOf:try checked(mounted.appendingPathComponent(manifest))))
         let archived = Set(catalog.journals.indices.filter { catalog.journals[$0].archived == true })
-        guard (1...7).contains(catalog.version), catalog.journals.count > archived.count,
+        guard (1...9).contains(catalog.version), catalog.journals.count > archived.count,
               archived.isEmpty || catalog.version >= 6,
               Set(catalog.journals.map(\.id)).count == catalog.journals.count else { throw issue("Choose a supported Virtue library backup.") }
         let media = try checked(mounted.appendingPathComponent("media"), directory:true)
@@ -237,7 +257,7 @@ enum LibraryBackup {
             return relative
         }
         do {
-            let recovered = try catalog.journals.map { row -> (name:String, entries:[[String:Any]], conversations:[URL]) in
+            let recovered = try catalog.journals.map { row -> (name:String, entries:[[String:Any]], conversations:[URL], ideas:[JournalLibrary.Idea]) in
                 guard row.id == "personal" || row.id == "business" || UUID(uuidString:row.id) != nil,
                       !row.name.isEmpty else { throw issue("The backup journal list is invalid.") }
                 let file = try checked(mounted.appendingPathComponent(row.id + ".json"))
@@ -254,6 +274,10 @@ enum LibraryBackup {
                         guard let kind = blocks[b]["type"] as? String, blocks[b]["id"] is String else { throw issue("A backup block is incomplete.") }
                         if kind == "text", blocks[b]["text"] is String { continue }
                         if kind == "song", blocks[b]["url"] is String { continue }
+                        if kind == "timeBreak", catalog.version >= 9 {
+                            try validateTimeBreak(blocks[b])
+                            continue
+                        }
                         if kind == "reference", catalog.version >= 7 {
                             try validateReference(blocks[b])
                             continue
@@ -281,7 +305,8 @@ enum LibraryBackup {
                         return try checked(directory.appendingPathComponent(id + ".chat"))
                     }
                 }
-                return (row.name, entries, chats)
+                guard catalog.version >= 8 || row.ideas == nil else { throw issue("The backup idea list is invalid.") }
+                return (row.name, entries, chats, row.ideas ?? [])
             }
             try library.addRecovered(recovered, archivedIndices:archived)
             return recovered.count

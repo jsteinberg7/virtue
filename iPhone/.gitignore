@@ -1,0 +1,8 @@
+VirtueIdeas.xcodeproj/
+!Sources/Assets.xcassets/AppIcon.appiconset/Virtue.png
+
+# Local signing and phone renewal state
+/Renewal/config.json
+/Renewal/state.json
+/Renewal/state.tmp
+/Renewal/lock

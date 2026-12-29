@@ -7,7 +7,8 @@ const problem = () => el('automatic-backup-status').textContent;
 setAutoBackupStatus({...on,error:'Select your backup folder again.',recoveryAction:'setup'});
 open();
 assert(settingsDialog.classList.contains('backup-detail') && primary()===document.activeElement && primary().dataset.autoBackup==='setup','Notice leads directly to folder repair');
-assert(!settingsQuery.getClientRects().length && !el('automatic-backup-disable').getClientRects().length,'No search or disable button in recovery');
+assert(!settingsQuery.getClientRects().length && !el('settings-nav').getClientRects().length &&
+    !el('automatic-backup-disable').getClientRects().length,'Recovery hides search, categories and the disable button');
 assert(problem().includes('folder') && el('automatic-backup-last').textContent.includes('Previous') && !el('backup-local').hidden,'Separates previous upload from current failure');
 primary().click();assert(action()==='setup','Repair calls setup');
 setAutoBackupStatus({...on,upload:'failed',uploadError:'Check the file in Finder.',recoveryAction:'reveal'});
@@ -22,6 +23,8 @@ primary().click();assert(action()==='retry','Request a new archive');
 setAutoBackupStatus(on);
 assert(el('backup-notice').hidden && !primary() && !el('automatic-backup-upload').hidden,'Confirmed sync clears the warning');
 el('backup-all-settings').click();
-assert(settingsQuery.getClientRects().length && !settingsQuery.value && el('settings-title').textContent==='Settings','Back to settings');
+assert(settingsQuery.getClientRects().length && !settingsQuery.value && el('settings-title').textContent==='Settings' &&
+    document.activeElement===el('settings-nav').querySelector('[data-category=backups][aria-current=page]') &&
+    settingsDialog.querySelector('[data-storage=restore]').getClientRects().length,'All settings returns focus to Backups and shows manual recovery');
 closeSettings();
 return 'Direct recovery, context-sensitive actions, no false sync claims, return to settings.';

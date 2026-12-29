@@ -32,7 +32,8 @@ assert(saved.scope === 'journal' && saved.pages && !saved.words && !saved.wpm,'W
 assert(!el('count-wpm').checked && el('typing-speed').hidden && el('count-summary').textContent.startsWith('Journal · ≈'),
     'Footer reflects command changes');
 openSettings();
-assert(!el('settings-wpm').checked && el('settings-pages').checked && !el('settings-words').checked &&
+el('settings-nav').querySelector('[data-category=writing]').click();
+assert(el('settings-wpm').getClientRects().length && !el('settings-wpm').checked && el('settings-pages').checked && !el('settings-words').checked &&
     el('settings-count-scope').value === 'journal','Settings reflects command changes');
 el('settings-wpm').click();
 assert(snapshot().wpm && snapshot().pageCount && !snapshot().wordCount && snapshot().countScope === 'journal',

@@ -265,6 +265,8 @@ final class JournalLibrary {
         let chats = try conversationDirectory(for:id, create:false)
         let media = root.appendingPathComponent("media",isDirectory:true)
         var targets = try conversationFiles(in:id)
+        targets.append(ideaFile(id))
+        targets.append(root.appendingPathComponent(".virtue-ideas-\(id).key"))
         var unique = try mediaNames(in:id)
         if !unique.isEmpty, try checkedItem(media,kind:.typeDirectory) {
             // Retain shared copies even when another journal is archived or uses different filename casing.
@@ -348,7 +350,7 @@ final class JournalLibrary {
     }
 
     // Publish the catalog last. A failed restore cannot replace an existing journal.
-    func addRecovered(_ journals: [(name:String, entries:[[String:Any]], conversations:[URL])],
+    func addRecovered(_ journals: [(name:String, entries:[[String:Any]], conversations:[URL], ideas:[Idea])],
                       archivedIndices: Set<Int> = []) throws {
         guard let firstVisible = journals.indices.first(where: { !archivedIndices.contains($0) }) else {
             throw Self.issue("This backup contains no visible journals.")
@@ -367,6 +369,12 @@ final class JournalLibrary {
                 let url = folder.appendingPathComponent(journal.id + ".json")
                 try JSONSerialization.data(withJSONObject: recovered.entries).write(to: url, options: .withoutOverwriting)
                 copied.append(url)
+                if !recovered.ideas.isEmpty {
+                    try Self.validateIdeas(recovered.ideas)
+                    let file = ideaFile(journal.id)
+                    try JSONEncoder().encode(recovered.ideas).write(to:file, options:.withoutOverwriting)
+                    copied.append(file)
+                }
                 if !recovered.conversations.isEmpty {
                     let folder = try conversationDirectory(for:journal.id, create:true)
                     copied.append(folder)
@@ -383,6 +391,106 @@ final class JournalLibrary {
         } catch {
             for file in copied { try? FileManager.default.removeItem(at: file) }
             throw error
+        }
+    }
+}
+
+extension JournalLibrary {
+    struct Idea: Codable {
+        let id, text, createdAt: String
+        var archived = false
+
+        var fields: [String:Any] {
+            ["id":id, "text":text, "createdAt":createdAt, "archived":archived]
+        }
+        var valid: Bool {
+            guard UUID(uuidString:id)?.uuidString.lowercased() == id,
+                  (1...4000).contains(text.utf16.count), !text.utf8.contains(0),
+                  text == text.trimmingCharacters(in:.whitespacesAndNewlines),
+                  createdAt.utf8.count <= 40,
+                  createdAt.range(of:#"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)\z"#, options:.regularExpression) != nil
+            else { return false }
+            let format = Date.ISO8601FormatStyle(includingFractionalSeconds:createdAt.contains("."))
+            // The ISO parser normalizes impossible dates such as February 31.
+            // Round-trip the wall time independently of its offset and subseconds.
+            let wallTime = String(createdAt.prefix(19)) + "Z"
+            return (try? format.parse(createdAt)) != nil &&
+                (try? Date(wallTime, strategy:.iso8601).ISO8601Format()) == wallTime
+        }
+    }
+
+    private static func validateIdeas(_ ideas: [Idea]) throws {
+        guard ideas.allSatisfy(\.valid), Set(ideas.map(\.id)).count == ideas.count else {
+            throw issue("The journal’s ideas could not be read.")
+        }
+    }
+
+    // Keep idea text out of the journal catalog. Every edit reads the latest
+    // file, even when a second library instance is importing a phone capture.
+    private func ideaFile(_ id: String) -> URL { folder.appendingPathComponent(id + ".ideas.json") }
+    private static let ideaLock = NSLock()
+
+    func storedIdeas(in id: String) throws -> [Idea] {
+        guard index.journals.contains(where:{ $0.id == id && $0.deleting != true }),
+              try checkedItem(folder, kind:.typeDirectory) else {
+            throw Self.issue("This journal isn’t available.")
+        }
+        let file = ideaFile(id)
+        guard try checkedItem(file, kind:.typeRegular) else { return [] }
+        let values = try JSONDecoder().decode([Idea].self, from:Data(contentsOf:file))
+        try Self.validateIdeas(values)
+        return values
+    }
+
+    private func checkIdeaJournal(_ id: String) throws {
+        guard index.journals.contains(where:{ $0.id == id && !$0.isArchived }) else {
+            throw Self.issue("This journal isn’t available.")
+        }
+    }
+
+    func ideas(in id: String) throws -> [[String:Any]] {
+        try checkIdeaJournal(id)
+        return try storedIdeas(in:id).map(\.fields)
+    }
+
+    private func updateIdeas(in journal: String, _ update: (inout [Idea]) throws -> Bool) throws -> Bool {
+        try Self.ideaLock.withLock {
+            try checkIdeaJournal(journal)
+            let latest = JournalLibrary(root:root)
+            try latest.loadExisting()
+            try latest.checkIdeaJournal(journal)
+            var rows = try latest.storedIdeas(in:journal)
+            guard try update(&rows) else { return false }
+            try JSONEncoder().encode(rows).write(to:ideaFile(journal), options:.atomic)
+            return true
+        }
+    }
+
+    @discardableResult
+    func captureIdea(id: String, text: String, createdAt: String, in journal: String) throws -> Bool {
+        let idea = Idea(id:id, text:text.trimmingCharacters(in:.whitespacesAndNewlines), createdAt:createdAt)
+        guard idea.valid else { throw Self.issue("Enter an idea of up to 4,000 characters with a valid date.") }
+        return try updateIdeas(in:journal) { rows in
+            if let existing = rows.first(where:{ $0.id == id }) {
+                guard existing.text == idea.text, existing.createdAt == createdAt else {
+                    throw Self.issue("A different idea already exists with this identifier.")
+                }
+                return false
+            }
+            rows.insert(idea,at:0)
+            return true
+        }
+    }
+
+    @discardableResult
+    func setIdeaArchived(id: String, archived: Bool, in journal: String) throws -> Bool {
+        try updateIdeas(in:journal) { rows in
+            guard let index = rows.firstIndex(where:{ $0.id == id }) else {
+                throw Self.issue("That idea isn’t available.")
+            }
+            guard rows[index].archived != archived else { return false }
+            rows[index].archived = archived
+            return true
         }
     }
 }

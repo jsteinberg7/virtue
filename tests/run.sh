@@ -8,6 +8,7 @@ fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/virtue-tests.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 /usr/bin/python3 -B -m unittest discover -s tests
+/usr/bin/python3 -B iPhone/Tests/test_renew.py
 sh build.sh "$work/Virtue.app"
 codesign --verify --strict "$work/Virtue.app"
 "$work/Virtue.app/Contents/MacOS/Virtue" --smoke-test
@@ -17,6 +18,10 @@ swiftc JournalSandbox.swift tests/JournalSandboxCheck.swift -o "$work/journal-sa
 "$work/journal-sandbox-check"
 swiftc_with_core ReferenceBridge.swift BackgroundTestUI.swift EditorUndo.swift tests/WebCheck.swift -o "$work/web-check" -framework AppKit -framework WebKit
 "$work/web-check" "$work/Virtue.app/Contents/Resources/Web" tests/*-check.js
+swiftc IdeaReceiver.swift tests/IdeaReceiverCheck.swift -o "$work/idea-receiver-check"
+"$work/idea-receiver-check"
+swiftc iPhone/Sources/Idea.swift IdeaReceiver.swift iPhone/Tests/DeliveryCheck.swift -o "$work/idea-delivery-check"
+"$work/idea-delivery-check"
 swiftc BackgroundTestUI.swift KeyboardShortcuts.swift tests/ShortcutCheck.swift -framework AppKit -o "$work/shortcut-check"
 "$work/shortcut-check" Web/shortcuts.json
 swiftc JournalImport.swift ImportDiagrams.swift PagesExport.swift tests/ImportCheck.swift -framework AppKit -o "$work/import-check"
